@@ -9,6 +9,7 @@
 以下性能数据均来自 16 核 GPU、48 GB 统一内存的 M5 Pro。
 
 - **NVFP4 KV 缓存跑满 1M 上下文。** 专家常驻、Engram 缓存设为 2 GiB 时，单次请求读入 1,048,320 个 token，再生成 256 个。推理和 API 进程合计峰值 **33.07 GiB**，不含 macOS 和其他应用。[内存实测](evaluations/1m-context.md)
+- **内存占用仅为 23.35–23.95 GiB，Engram 按需从磁盘读取。** 常用词条只需 2 GiB 缓存.11.92 GiB 的 Engram 表保存在磁盘上，专家权重仍常驻内存。
 - **Pi 三题合计 110.1 tok/s，1M 满窗仍有 72.9 tok/s。** 普通版使用 DFlash2、NVFP4 KV 和 128K 窗口，Pi 开启 `xhigh`，三题各跑两轮，按总解码时间合计，6 次中有 4 次超过 100 tok/s。满窗速度取另一次 1M 请求的最后 256 个 token。[Pi 逐次计时](evaluations/kv-service-ab.csv) · [1M 计时](evaluations/1m-context.md)
 - **混合精度权重保留视觉输入。** 路由专家的 gate/up 投影用 4-bit，down 投影用 5-bit，注意力投影和输出头用 8-bit。合并包同时包含视觉编码器、Engram 和原生 MTP 头，一套权重即可在本地 API 中读图、对话。
 - **已有普通版，额外下载约 1.3 MB 即可制作 OpenUncensored 副本。** 编辑写入独立目录，普通版保留不动。
@@ -320,6 +321,12 @@ pi --provider local-qwen4 --model local/Qwen4-35B-A3B-Hybrid-MLX -p '用 read �
 python native-mtp/build.py
 python native-mtp/run.py --depth 2 --tokens 32 --text '介绍一下月球。' --out mtp-result.json
 ```
+
+## 致谢
+
+感谢 [Qwen 团队](https://huggingface.co/Qwen/Qwen4-35B-A3B) 开放模型权重。Hybrid Q4 的语言模型主体采用 [Unsloth 的 MLX 量化权重](https://huggingface.co/unsloth/Qwen4-35B-A3B-MLX-4bit)，Engram、视觉编码器和原生 MTP 头来自 [mlx-community 的量化版本](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp)。
+
+感谢 [Apple MLX](https://github.com/ml-explore/mlx) 提供 Apple 芯片上的计算框架，[Splash](https://github.com/incoai/splash) 提供本地推理引擎，[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) 发布配套的 DFlash2 草稿模型。也感谢 [Pratik](https://huggingface.co/datasets/pratikgx/qwen4-35b-a3b-m5-pro-mac-mini-bench) 公开测试题、脚本和原始数据，让我们能在相同负载下比较不同实现。
 
 ## 许可
 
