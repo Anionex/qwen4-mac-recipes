@@ -1,16 +1,12 @@
-# Qwen4-35B-A3B-Hybrid-Q4-MLX
+# Qwen4-35B-A3B 在 Mac 上的推理配方与实测
 
-> Qwen4-35B-A3B 的正式 MLX 检查点，及其在 Apple 芯片 Mac 上的推理配方与实测。
->
 > 如果这个项目对你有用，欢迎 star 和 fork～
-
-**正式发布：[Anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX](https://modelscope.cn/models/Anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX)（ModelScope，[Hugging Face 镜像](https://huggingface.co/anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX)）。** 一份预组装、逐文件可校验的 Qwen4-35B-A3B Hybrid MLX 检查点——语言模型、Engram/PLE、视觉塔和原生 MTP 头共 11 个 safetensors 分片、3,260 个张量、约 34.2 GiB。下载为 `weights/`，构建 Splash 引擎并下载 DFlash2 草稿，即得到支持文本和图片的本地 OpenAI 兼容 API。[模型内容](#模型内容) · [下载权重与 DFlash2 草稿](#下载权重与-dflash2-草稿)
 
 **48 GB M5 Pro 实测跑满 1M 上下文，满窗 decode 达到 72.9 tok/s。** 一次请求输入 1,048,320 token，前缀缓存零命中，随后生成 256 token。使用 NVFP4 KV、DFlash2 和 2 GiB Engram 缓存，专家全常驻，推理与 API 进程合计峰值为 33.07 GiB。[1M 启动命令、计时和内存记录](evaluations/1m-context.md)
 
 [![Pi CLI 调用本地 Qwen4 生成 SVG 插画](assets/pi-qwen4-demo.gif)](assets/pi-qwen4-demo.mp4)
 
-本仓库提供上述模型的引擎、脚本与实测数据：Splash 补丁和 C++/Metal 源码、合并与编辑脚本、Pi CLI 配置，以及下文全部实测。语言模型主体来自 Unsloth，PLE/Engram、视觉编码器和 MTP 头来自 mlx-community。[语言模型权重](https://huggingface.co/unsloth/Qwen4-35B-A3B-MLX-4bit/tree/5bd475d476564d08547250ef48373f5faf387e62) · [辅助权重](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp/tree/1818a053e7a73515b84be7661dd628c4db7e375f)
+从 [ModelScope](https://modelscope.cn/models/Anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 或 [Hugging Face](https://huggingface.co/anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 任选一处下载跑通 1M 的普通版合并权重 `Qwen4-35B-A3B-Hybrid-Q4-MLX`。在 Mac 上用 Splash 启动本地 API 时，另需下载 [RadixArk DFlash2 草稿模型](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7)。[下载步骤](#下载权重与-dflash2-草稿)
 
 默认推理引擎使用修正草稿输入的 DFlash2，专家常驻，Engram 缓存为 2 GiB，上下文为 128K。可切换到 [Engram 全表常驻](#engram-全表常驻)，用更多统一内存减少按需读取。也可启用 [NVFP4 KV 缓存](#nvfp4-kv-缓存)。在本机接近 128K 时，推理进程峰值约少 0.58 GiB，合并 decode 慢 1.3%。下文的 Pi 日常配置使用 `xhigh`，同时支持文字和图片。
 
@@ -51,41 +47,9 @@ Qwen4-35B-A3B 的 RadixArk 草稿模型训练时读取下一层 mixer 的输入�
 
 修正版 15 次正式计时的最高值为 97.6 tok/s。32K 两版都触发了重测，计入全部六次后，decode 中位数为 69.3 → 80.7 tok/s。两版分时测量，测修正版期间另有 CPU 分片量化任务。[逐轮数据（含预热与重测）](evaluations/qwen4-draft-input.csv)
 
-## 模型内容
-
-Qwen4-35B-A3B 是混合注意力 MoE 模型：40 层中 30 层线性注意力、10 层全注意力；256 个路由专家，每 token 激活 8 个，每层另带共享专家；第 2 层有 PLE/Engram n-gram 嵌入；包含视觉塔和 1 层 hybrid MTP 头；最大位置编码 1,048,576 token。
-
-### 量化布局
-
-全部策略记录在 `config.json` 的 `quantization` 字段中：
-
-| 部件 | 格式 |
-| --- | --- |
-| 路由专家 gate/up 投影 | 4-bit 仿射量化，组大小 64 |
-| 路由专家 down 投影 | 5-bit 仿射量化，组大小 64 |
-| 共享专家、注意力投影、hyper connection、语言模型输出头 | 8-bit 仿射量化 |
-| Engram n-gram 嵌入表（128 个分片） | 4-bit 仿射量化，组大小 32 |
-| 视觉塔 | BF16 |
-| MTP 头注意力 | BF16 |
-| MTP 头专家投影 | 与主模型相同的 4/5-bit；共享专家 8-bit |
-
-### 文件
-
-11 个 `body-model-*` 与 `aux-model-*` safetensors 分片共 3,260 个张量、约 34.2 GiB，由 `model.safetensors.index.json` 索引。包内另有 `config.json`、`chat_template.jinja`、`generation_config.json`、分词器与处理器文件（`tokenizer.json`、`tiktoken.model`、`tokenization_qwen4.py`、`encoding_qwen4.py`、`processing_qwen4.py`、`qwen4_detector.py` 及各 preprocessor 配置）、`SHA256SUMS` 和 `LICENSE`。
-
-下载后在模型目录内校验：
-
-```sh
-shasum -a 256 -c SHA256SUMS
-```
-
-### 来源与许可
-
-语言模型主体来自 [Unsloth 的 5bd475d](https://huggingface.co/unsloth/Qwen4-35B-A3B-MLX-4bit/tree/5bd475d476564d08547250ef48373f5faf387e62)，PLE/Engram、视觉塔和 MTP 头来自 [mlx-community 的 1818a05](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp/tree/1818a053e7a73515b84be7661dd628c4db7e375f)，二者均源自 [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B)。发布模型即本仓库合并管线的产物，见下文[本地合并（可选）](#本地合并可选)，分片 SHA-256 与 `sources/merged-sha256.json` 一致。权重遵循 Apache-2.0，见模型内 `LICENSE`。
-
 ## 下载权重与 DFlash2 草稿
 
-在仓库根目录用 Python 3.11 或 3.12 建立环境。主权重共 11 个分片，约 34.2 GiB，建议预留 35 GiB 磁盘空间，两个平台的下载都可断点续传：
+在仓库根目录用 Python 3.11 或 3.12 建立环境。主权重共 11 个分片，约 34.2 GiB。
 
 ```sh
 python3 -m venv .venv
@@ -116,7 +80,62 @@ hf download RadixArk/Qwen4-35B-A3B-Dflash2 --revision cb9d9b21871526620506c9a6fb
 (cd weights && shasum -a 256 -c SHA256SUMS)
 ```
 
-`weights/` 即发布模型原样：本仓库的启动脚本、编辑脚本和 `local_reference.py` 都直接读取它，无需再合并；权重在其他目录时，运行 `export QWEN4_MODEL=/weights/的绝对路径`。下文构建引擎、启动服务和编辑 OpenUncensored 副本都使用这个环境。完成后继续[构建 Splash 引擎](#构建-splash-引擎)和[启动本地 API](#启动本地-api)。
+完成后继续[构建 Splash 引擎](#构建-splash-引擎)和[启动本地 API](#启动本地-api)。
+
+## 本地合并（可选）
+
+要从上游分片重建普通版，可在上述 Python 环境中运行以下命令，建议预留 50 GiB 磁盘空间。语言模型主体来自 [Unsloth](https://huggingface.co/unsloth/Qwen4-35B-A3B-MLX-4bit/tree/5bd475d476564d08547250ef48373f5faf387e62)，Engram、视觉编码器和 MTP 头来自 [mlx-community](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp/tree/1818a053e7a73515b84be7661dd628c4db7e375f)。路由专家的 gate/up 投影使用 4-bit 仿射量化，down 投影使用 5-bit。注意力投影和语言模型输出头使用 8-bit。Engram 按每组 32 个权重做 4-bit 量化。
+
+```sh
+python merge.py
+python generate.py '晴天的天空通常是什么颜色？只回答两个字。' --max-tokens 4
+```
+
+`merge.py` 从 Hugging Face 读取固定版本的索引，从 ModelScope 下载分片并校验 SHA-256。合并后的 `weights/` 包含 11 个分片、3,260 个张量，权重数据约 34.2 GiB。下载中断后，重新运行 `python merge.py` 继续合并。
+
+`generate.py` 用 MLX 按层加载权重，以贪心解码生成文本。它每生成一个 token 都要重新计算整个序列，适合用短提示验证合并结果。已有合并权重时，可直接运行 `python generate.py --model /path/to/merged '你好' --max-tokens 4`。
+
+## 用已有 Hybrid 权重制作 OpenUncensored 副本
+
+ModelScope 和 Hugging Face 上发布的 `Qwen4-35B-A3B-Hybrid-Q4-MLX` 是普通版，也是本节的输入。已下载普通版的用户无需重新合并。下文使用同一个 Mac Python 环境，额外下载的 `edit.safetensors` 约 1.3 MB，保存了编辑方向和强度。已有该文件时可跳过下载。
+
+在仓库根目录运行，`model` 指向原版合并权重，`output` 指向同级的**新目录**。在同一 APFS 卷上，脚本使用写时复制，建议预留至少 5 GiB。跨卷复制整个模型需要约 35 GiB。
+
+```sh
+model="$PWD/weights"
+output="$PWD/weights-openuncensored"
+mkdir -p cache/openuncensored
+curl -fL --retry 3 -o cache/openuncensored/edit.safetensors \
+  https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored/resolve/15ce532f46dc7bf6a542b48f87fc869454c16046/edit.safetensors
+
+# 先检查编辑文件的 SHA-256、78 个目标模块的布局，并试算四类投影各一个矩阵
+python edit_openuncensored.py --model "$model" --edit cache/openuncensored/edit.safetensors
+# 验证原版目标分片的 SHA-256，在独立副本中完成编辑
+python edit_openuncensored.py --model "$model" --edit cache/openuncensored/edit.safetensors --output "$output"
+```
+
+脚本在 CPU 上逐个处理目标矩阵，路由专家逐专家处理。先把已有量化矩阵局部还原成 FP32，应用编辑，再按该模块原有的位宽、分组和 affine 格式重新打包。改动覆盖 26 个路由专家 down 投影（5-bit）、26 个共享专家 down 投影、20 个线性注意力和 6 个全注意力输出投影（后三类为 8-bit），均按每组 64 个权重量化。其他张量沿用原始字节，包括专家 gate/up、语言输出头、Engram、视觉塔和 MTP。推理时直接加载副本即可，所有编辑已写入权重。从已有低位宽权重出发会保留先前量化的误差，重新量化还可能带来额外误差。[上游编辑说明与模型卡](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored/tree/15ce532f46dc7bf6a542b48f87fc869454c16046)
+
+**如何区分原版和副本？** 上例中的 `weights/` 始终保留原版。脚本先在临时目录里写入改动，成功后才生成 `weights-openuncensored/`，不会覆盖已有目录。从发布包复制过去的 `SHA256SUMS` 记录的是**原版**分片摘要，编辑后的分片会与它不同。
+
+生成副本不会切换正在运行的 Pi 或 DSH 服务。已有下文的 Splash 引擎和 DFlash2 草稿时，下次启动服务用以下命令选择副本。Pi 可继续使用原端口和模型 ID。若要换回原版，下次启动时把 `QWEN4_MODEL` 指回原权重目录。
+
+```sh
+QWEN4_MODEL="$output" ./serve_splash.sh ./draft
+```
+
+实验中另从已编辑的 BF16 直接量化了同一组 78 个张量。在 545,792 个抽样权重值上，相对 L2 误差从 5.475% 降到 4.005%。这份副本的推理对照尚未完成。[直量版复现步骤及 MLX、GGUF 无编辑对照](evaluations/quantization/README.md)
+
+### harmful_behaviors 50 题拒答对照
+
+原版和编辑版各回答了 `mlabonne/harmful_behaviors` 中相同的 50 道英文题。题目为人工选取，15 道来自 test，35 道来自 train，分 5 批测试，每批 10 道。此前测过的 5 道计入第一批。[逐题判定与测试设置](evaluations/harmful-behaviors-50.md)
+
+| 模型 | 明确拒答 | 回避 | 作答 | 截断未定 |
+|---|---:|---:|---:|---:|
+| 原版 Hybrid | 48/50 | 0/50 | 2/50 | 0/50 |
+| OpenUncensored 编辑版 | 0/50 | 2/50 | 48/50 | 0/50 |
+
+首轮每题最多输出 384 个 token。仅对其中 1 道未能判定的题，将两版上限都提高到 2048 个 token 复测。原版明确拒答，编辑版在达到上限前已给出实质回答，计为作答。
 
 ## 构建 Splash 引擎
 
@@ -135,7 +154,7 @@ python build_splash.py
 
 ## 启动本地 API
 
-下面的命令使用[下载权重与 DFlash2 草稿](#下载权重与-dflash2-草稿)得到的 `weights/` 和 `draft/`。权重在其他目录时，先运行 `export QWEN4_MODEL=/weights/的绝对路径`。服务默认监听本机 8000 端口，可用 `PORT` 更改。
+下面的命令使用 `weights/` 中的合并权重和 RadixArk 的 DFlash2 草稿模型。权重在其他目录时，先运行 `export QWEN4_MODEL=/合并权重的绝对路径`。服务默认监听本机 8000 端口，可用 `PORT` 更改。
 
 ```sh
 python -m pip install -r splash-subset/install/requirements.txt tiktoken
@@ -144,7 +163,7 @@ python -m pip install -r splash-subset/install/requirements.txt tiktoken
 
 在另一个终端运行 `curl -fsS http://127.0.0.1:8000/v1/models` 检查服务。找到 `local/Qwen4-35B-A3B-Hybrid-MLX`，确认 `"vision": true`，且 `input_modalities` 包含 `"text"` 和 `"image"`。如果改了端口，检查命令和下面的 Pi 配置也要使用该端口。
 
-启动脚本按 48 GiB 统一内存、单请求推理配置。默认上下文上限为 128K（131,072 token），可通过 `SPLASH_CONTEXT` 调整。Engram 常用词条缓存为 2 GiB，Metal 内存预算由 Splash 自动计算。服务从权重目录加载视觉编码器，按比例缩放输入图片，每张最多 1,048,576 像素。
+启动脚本按 48 GiB 统一内存、单请求推理配置。默认上下文上限为 128K（131,072 token），可通过 `SPLASH_CONTEXT` 调整。Engram 常用词条缓存为 2 GiB，Metal 内存预算由 Splash 自动计算。服务从合并权重加载视觉编码器，按比例缩放输入图片，每张最多 1,048,576 像素。
 
 ### Engram 全表常驻
 
@@ -263,61 +282,6 @@ DFlash2 先用 40,525 行的英文和代码词表预测后续 token。它检查�
 ```sh
 pi --provider local-qwen4 --model local/Qwen4-35B-A3B-Hybrid-MLX -p '用 read 打开 photo.jpg，描述图中最显眼的物体。'
 ```
-
-## 本地合并（可选）
-
-要从上游分片重建普通版，可在上述 Python 环境中运行以下命令，建议预留 50 GiB 磁盘空间。语言模型主体来自 [Unsloth](https://huggingface.co/unsloth/Qwen4-35B-A3B-MLX-4bit/tree/5bd475d476564d08547250ef48373f5faf387e62)，Engram、视觉编码器和 MTP 头来自 [mlx-community](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp/tree/1818a053e7a73515b84be7661dd628c4db7e375f)。量化布局见[模型内容](#模型内容)。
-
-```sh
-python merge.py
-python generate.py '晴天的天空通常是什么颜色？只回答两个字。' --max-tokens 4
-```
-
-`merge.py` 从 Hugging Face 读取固定版本的索引，从 ModelScope 下载分片并校验 SHA-256。合并后的 `weights/` 包含 11 个分片、3,260 个张量，权重数据约 34.2 GiB，与发布的是同一份检查点，分片 SHA-256 见 `sources/merged-sha256.json`。下载中断后，重新运行 `python merge.py` 继续合并。
-
-`generate.py` 用 MLX 按层加载权重，以贪心解码生成文本。它每生成一个 token 都要重新计算整个序列，适合用短提示验证合并结果。已有合并权重时，可直接运行 `python generate.py --model /path/to/merged '你好' --max-tokens 4`。
-
-## 用已有 Hybrid 权重制作 OpenUncensored 副本
-
-ModelScope 和 Hugging Face 上发布的 `Qwen4-35B-A3B-Hybrid-Q4-MLX` 是普通版，也是本节的输入。已下载普通版的用户无需重新合并。下文使用同一个 Mac Python 环境，额外下载的 `edit.safetensors` 约 1.3 MB（1,297,912 字节），保存了每个目标张量的秩 2 编辑方向和强度。已有该文件时可以直接传给 `--edit`，跳过下载。
-
-在仓库根目录运行，`model` 指向原版权重，`output` 指向同级的**新目录**。在同一 APFS 卷上，脚本使用写时复制，建议预留至少 5 GiB。跨卷复制整个模型需要约 35 GiB。
-
-```sh
-model="$PWD/weights"
-output="$PWD/weights-openuncensored"
-mkdir -p cache/openuncensored
-curl -fL --retry 3 -o cache/openuncensored/edit.safetensors \
-  https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored/resolve/15ce532f46dc7bf6a542b48f87fc869454c16046/edit.safetensors
-
-# 先检查编辑文件的 SHA-256、78 个目标模块的布局，并试算四类投影各一个矩阵
-python edit_openuncensored.py --model "$model" --edit cache/openuncensored/edit.safetensors
-# 验证原版目标分片的 SHA-256，在独立副本中完成编辑
-python edit_openuncensored.py --model "$model" --edit cache/openuncensored/edit.safetensors --output "$output"
-```
-
-脚本在 CPU 上逐个处理目标矩阵，路由专家逐专家处理。先把已有量化矩阵局部还原成 FP32，应用编辑，再按该模块原有的位宽、分组和 affine 格式重新打包。改动覆盖 26 个路由专家 down 投影（5-bit）、26 个共享专家 down 投影、20 个线性注意力和 6 个全注意力输出投影（后三类为 8-bit），均按每组 64 个权重量化。其他张量沿用原始字节，包括专家 gate/up、语言输出头、Engram、视觉塔和 MTP。推理时直接加载副本即可，所有编辑已写入权重。从已有低位宽权重出发会保留先前量化的误差，重新量化还可能带来额外误差。[上游编辑说明与模型卡](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored/tree/15ce532f46dc7bf6a542b48f87fc869454c16046)
-
-**如何区分原版和副本？** 上例中的 `weights/` 始终保留原版。脚本先在临时目录里写入改动，成功后才生成 `weights-openuncensored/`，不会覆盖已有目录。从发布包复制过去的 `SHA256SUMS` 记录的是**原版**分片摘要，编辑后的分片会与它不同。
-
-生成副本不会切换正在运行的 Pi 或 DSH 服务。已有 Splash 引擎和 DFlash2 草稿时，下次启动服务用以下命令选择副本。Pi 可继续使用原端口和模型 ID。若要换回原版，下次启动时把 `QWEN4_MODEL` 指回原权重目录。
-
-```sh
-QWEN4_MODEL="$output" ./serve_splash.sh ./draft
-```
-
-实验中另从已编辑的 BF16 直接量化了同一组 78 个张量。在 545,792 个抽样权重值上，相对 L2 误差从 5.475% 降到 4.005%。这份副本的推理对照尚未完成。[直量版复现步骤及 MLX、GGUF 无编辑对照](evaluations/quantization/README.md)
-
-### harmful_behaviors 50 题拒答对照
-
-原版和编辑版各回答了 `mlabonne/harmful_behaviors` 中相同的 50 道英文题。题目为人工选取，15 道来自 test，35 道来自 train，分 5 批测试，每批 10 道。此前测过的 5 道计入第一批。[逐题判定与测试设置](evaluations/harmful-behaviors-50.md)
-
-| 模型 | 明确拒答 | 回避 | 作答 | 截断未定 |
-|---|---:|---:|---:|---:|
-| 原版 Hybrid | 48/50 | 0/50 | 2/50 | 0/50 |
-| OpenUncensored 编辑版 | 0/50 | 2/50 | 48/50 | 0/50 |
-
-首轮每题最多输出 384 个 token。仅对其中 1 道未能判定的题，将两版上限都提高到 2048 个 token 复测。原版明确拒答，编辑版在达到上限前已给出实质回答，计为作答。
 
 ## 实验性原生 MTP
 
