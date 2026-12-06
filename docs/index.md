@@ -8,3 +8,7 @@
 | 1M 满窗的内存峰值如何核对？ | 同一时刻的推理与 API 进程合计最高 **33.07 GiB**；末尾 256 个 token 的 decode 为 72.9 tok/s。 | [402 次内存采样](1m-memory/measurements.md) |
 
 在仓库根目录运行 `python3 docs/verify.py` 可用随附数据重算上表。只需要 Python 标准库，不加载模型。
+
+## 权重工具
+
+[恢复普通版 Hybrid Q4](restore-standard/usage.md) · 本地普通版完整时直接使用；只剩编辑版时，按 SHA-256 复用相同分片，只下载缺少的原版文件。
