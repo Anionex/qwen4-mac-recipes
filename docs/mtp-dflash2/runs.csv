@@ -1,0 +1,6 @@
+order,run,input_tokens,output_tokens,thinking_tokens,prefill_seconds,decode_seconds,prefill_tps,decode_tps,cycles,drafted,accepted,stop_reason,closed_html
+1,live,234,5000,1000,0.254224,59.041514,920.4481087544842,84.6692379873592,,,,length,False
+2,mtp1,234,5000,1000,0.318589,57.394587,734.49,87.1,2008,5567,2991,length,False
+3,dflash1,234,5000,1000,0.206735,62.998277,1131.88,79.35,1988,13893,3012,length,False
+4,dflash2,234,5000,1000,0.206237,66.264961,1134.62,75.44,1988,13893,3012,length,False
+5,mtp2,234,5000,1000,0.267015,58.507765,876.36,85.44,2008,5567,2991,length,False

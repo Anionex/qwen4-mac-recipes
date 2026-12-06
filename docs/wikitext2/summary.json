@@ -1,0 +1,31 @@
+{
+  "status": "hybrid_complete_teacher_not_run",
+  "dataset": {
+    "dataset": "Salesforce/wikitext",
+    "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+    "subset": "wikitext-2-raw-v1",
+    "split": "test",
+    "parquet_sha256": "5f1bea067869d04849c0f975a2b29c4ff47d867f484f5010ea5e861eab246d91",
+    "tokenizer_sha256": "56ca6598031f546fdcc96fe408ca07831404490b236b4b4c82c7e3e0f8bd8308",
+    "stream_tokens": 297193,
+    "separator": "\n\n",
+    "blocks_sha256": "07c0e9f9344e723b3f28e8100df0207aede7a83da18818156796edff2a626a69",
+    "block_selection": "first 32 consecutive nonoverlapping blocks, no BOS or chat template",
+    "targets_zero_based": [
+      1024,
+      2047
+    ],
+    "predictions_zero_based": [
+      1023,
+      2046
+    ]
+  },
+  "vocab": 248320,
+  "scored_tokens": 32768,
+  "hybrid_mean_nll_nats": 1.9294261210360804,
+  "hybrid_ppl": 6.885557630850495,
+  "bf16_ppl": null,
+  "mean_kl_bf16_to_q4_nats": null,
+  "p99_kl_bf16_to_q4_nats": null,
+  "top1_agreement": null
+}
