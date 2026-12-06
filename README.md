@@ -6,7 +6,7 @@
 
 [![Pi CLI 调用本地 Qwen4 生成 SVG 插画](assets/pi-qwen4-demo.gif)](assets/pi-qwen4-demo.mp4)
 
-从 [ModelScope](https://modelscope.cn/models/Anionex/Qwen4-35B-A3B-Hybrid-MLX) 或 [Hugging Face](https://huggingface.co/anionex/Qwen4-35B-A3B-Hybrid-MLX) 任选一处下载跑通 1M 的普通版合并权重。在 Mac 上用 Splash 启动本地 API 时，另需下载 [RadixArk DFlash2 草稿模型](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7)。[下载步骤](#下载权重与-dflash2-草稿)
+从 [ModelScope](https://modelscope.cn/models/Anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 或 [Hugging Face](https://huggingface.co/anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 任选一处下载跑通 1M 的普通版合并权重 `Qwen4-35B-A3B-Hybrid-Q4-MLX`。在 Mac 上用 Splash 启动本地 API 时，另需下载 [RadixArk DFlash2 草稿模型](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7)。[下载步骤](#下载权重与-dflash2-草稿)
 
 默认推理引擎使用修正草稿输入的 DFlash2，专家常驻，Engram 缓存为 2 GiB，上下文为 128K。可切换到 [Engram 全表常驻](#engram-全表常驻)，用更多统一内存减少按需读取。也可启用 [NVFP4 KV 缓存](#nvfp4-kv-缓存)。在本机接近 128K 时，推理进程峰值约少 0.58 GiB，合并 decode 慢 1.3%。下文的 Pi 日常配置使用 `xhigh`，同时支持文字和图片。
 
@@ -61,14 +61,14 @@ python -m pip install -r requirements-mac.txt
 
 ```sh
 python -m pip install modelscope-hub
-modelscope download Anionex/Qwen4-35B-A3B-Hybrid-MLX --local-dir ./weights
+modelscope download Anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX --local-dir ./weights
 modelscope download RadixArk/Qwen4-35B-A3B-Dflash2 --revision 16015839bf4aeba5744c1e8124d600c957d67210 --local-dir ./draft
 ```
 
 **或从 Hugging Face 下载同一套权重和草稿**
 
 ```sh
-hf download anionex/Qwen4-35B-A3B-Hybrid-MLX --local-dir ./weights
+hf download anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX --local-dir ./weights
 hf download RadixArk/Qwen4-35B-A3B-Dflash2 --revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7 --local-dir ./draft
 ```
 
