@@ -1,16 +1,24 @@
 # Qwen4-35B-A3B 在 Mac 上的推理配方与实测
 
-> 如果这个项目对你有用，欢迎 star 和 fork～
+在 Apple 芯片 Mac 上运行 Qwen4-35B-A3B，支持文本和图片。正式发布的混合精度权重可从 [ModelScope](https://modelscope.cn/models/Anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 或 [Hugging Face](https://huggingface.co/anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 直接下载。使用 DFlash2 时另下[草稿模型](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7)。[下载与安装](#下载权重与-dflash2-草稿)
 
-**48 GB M5 Pro 实测跑满 1M 上下文，满窗 decode 达到 72.9 tok/s。** 一次请求输入 1,048,320 token，前缀缓存零命中，随后生成 256 token。使用 NVFP4 KV、DFlash2 和 2 GiB Engram 缓存，专家全常驻，推理与 API 进程合计峰值为 33.07 GiB。[1M 启动命令、计时和内存记录](evaluations/1m-context.md)
+[亮点](#亮点) · [下载权重](#下载权重与-dflash2-草稿) · [启动本地 API](#启动本地-api)
+
+## 亮点
+
+以下性能数据均来自 16 核 GPU、48 GB 统一内存的 M5 Pro。
+
+- **NVFP4 KV 缓存跑满 1M 上下文。** 专家常驻、Engram 缓存设为 2 GiB 时，单次请求读入 1,048,320 个 token，再生成 256 个。推理和 API 进程合计峰值 **33.07 GiB**，不含 macOS 和其他应用。[内存实测](evaluations/1m-context.md)
+- **Pi 三题合计 110.1 tok/s，1M 满窗仍有 72.9 tok/s。** 普通版使用 DFlash2、NVFP4 KV 和 128K 窗口，Pi 开启 `xhigh`，三题各跑两轮，按总解码时间合计，6 次中有 4 次超过 100 tok/s。满窗速度取另一次 1M 请求的最后 256 个 token。[Pi 逐次计时](evaluations/kv-service-ab.csv) · [1M 计时](evaluations/1m-context.md)
+- **混合精度权重保留视觉输入。** 路由专家的 gate/up 投影用 4-bit，down 投影用 5-bit，注意力投影和输出头用 8-bit。合并包同时包含视觉编码器、Engram 和原生 MTP 头，一套权重即可在本地 API 中读图、对话。
+- **已有普通版，额外下载约 1.3 MB 即可制作 OpenUncensored 副本。** 编辑写入独立目录，普通版保留不动。
+- **冷 prefill 达到 2,287 tok/s。** 来自四种 DSH 真实负载请求。
 
 [![Pi CLI 调用本地 Qwen4 生成 SVG 插画](assets/pi-qwen4-demo.gif)](assets/pi-qwen4-demo.mp4)
 
-从 [ModelScope](https://modelscope.cn/models/Anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 或 [Hugging Face](https://huggingface.co/anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 任选一处下载跑通 1M 的普通版合并权重 `Qwen4-35B-A3B-Hybrid-Q4-MLX`。在 Mac 上用 Splash 启动本地 API 时，另需下载 [RadixArk DFlash2 草稿模型](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7)。[下载步骤](#下载权重与-dflash2-草稿)
+> 如果这个项目对你有用，欢迎 star 和 fork～
 
-默认推理引擎使用修正草稿输入的 DFlash2，专家常驻，Engram 缓存为 2 GiB，上下文为 128K。可切换到 [Engram 全表常驻](#engram-全表常驻)，用更多统一内存减少按需读取。也可启用 [NVFP4 KV 缓存](#nvfp4-kv-缓存)。在本机接近 128K 时，推理进程峰值约少 0.58 GiB，合并 decode 慢 1.3%。下文的 Pi 日常配置使用 `xhigh`，同时支持文字和图片。
-
-## M5 Pro 实测 · 48 GiB 统一内存
+### 实测数据 · M5 Pro，48 GB 统一内存
 
 | DSH 任务 | 速度 | 测量范围 |
 | --- | ---: | --- |
@@ -48,6 +56,8 @@ Qwen4-35B-A3B 的 RadixArk 草稿模型训练时读取下一层 mixer 的输入�
 修正版 15 次正式计时的最高值为 97.6 tok/s。32K 两版都触发了重测，计入全部六次后，decode 中位数为 69.3 → 80.7 tok/s。两版分时测量，测修正版期间另有 CPU 分片量化任务。[逐轮数据（含预热与重测）](evaluations/qwen4-draft-input.csv)
 
 ## 下载权重与 DFlash2 草稿
+
+默认推理引擎使用修正草稿输入的 DFlash2，专家常驻，Engram 缓存为 2 GiB，上下文为 128K。可切换到 [Engram 全表常驻](#engram-全表常驻)，用更多统一内存减少按需读取。也可启用 [NVFP4 KV 缓存](#nvfp4-kv-缓存)。在本机接近 128K 时，推理进程峰值约少 0.58 GiB，合并 decode 慢 1.3%。下文的 Pi 日常配置使用 `xhigh`，同时支持文字和图片。
 
 在仓库根目录用 Python 3.11 或 3.12 建立环境。主权重共 11 个分片，约 34.2 GiB。
 
