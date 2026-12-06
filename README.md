@@ -165,6 +165,25 @@ python -m pip install -r splash-subset/install/requirements.txt tiktoken
 
 启动脚本按 48 GiB 统一内存、单请求推理配置。默认上下文上限为 128K（131,072 token），可通过 `SPLASH_CONTEXT` 调整。Engram 常用词条缓存为 2 GiB，Metal 内存预算由 Splash 自动计算。服务从合并权重加载视觉编码器，按比例缩放输入图片，每张最多 1,048,576 像素。
 
+### 两个 Pi 同时生成
+
+在 48 GB M5 Pro 上，下面的配置可以让两个会话同时生成。两路共用模型权重，每路的上下文上限为 128K，专家常驻，Engram 缓存为 2 GiB。在当前请求结束后重启服务：
+
+```sh
+QWEN4_KV_FORMAT=nvfp4 SPLASH_CONTEXT=128K SPLASH_MAX_CONCURRENT_REQUESTS=2 \
+  SPLASH_MAX_CACHE_DISK=2G SPLASH_MAX_CACHE_DISK_WRITES=8G ./serve_splash.sh ./draft
+```
+
+并发数决定两路能否同时出字。临时 SSD 缓存则用于内存吃紧时保存 KV 页和续算所需的循环状态，最多占 2 GiB，日均写入预算为 8 GiB，服务退出后释放。两个选项可以独立设置。默认启动仍是单请求，关闭 SSD 缓存。
+
+在 OpenUncensored 编辑版上，同一对短请求测了两次，每次两路各生成 96 个 token。首次新增 13 个双请求解码批次。后来系统报告内存压力时复测，第二路所需的 135.4 MiB 状态缓冲未获分配，等待约 0.52 秒后串行运行，新增双请求批次为 0。两路共用 GPU，长输入也可能增加首字等待时间。未测双路同时填满 128K 或总吞吐量。
+
+启动后看 `/status` 的 `memory_plan.budget.concurrent_requests`，值为 `2` 表示启动时的内存规划允许两路。可在服务空闲时运行以下检查，它会发送两个后台请求，并检查双路解码批次是否增加：
+
+```sh
+python3 evaluations/check_concurrency.py --port 8000
+```
+
 ### Engram 全表常驻
 
 默认模式把最近用到的 Engram 词条保存在 2 GiB 行缓存中，未命中时从权重文件读取。全表常驻会在启动时加载整张 11.92 GiB 的量化表。两种模式读取相同的权重。要启用全表常驻，先退出当前服务，再运行：

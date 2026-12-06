@@ -39,5 +39,6 @@ PY
 exec python -m server.server "$bundle" --model local/Qwen4-35B-A3B-Hybrid-MLX \
   --host 127.0.0.1 --port "${PORT:-8000}" --binary "$binary" \
   --max-memory "${SPLASH_MEMORY:-auto}" --max-context "${SPLASH_CONTEXT:-$default_context}" --max-image-pixels 1048576 \
-  --kv-format "$kv_format" --expert-memory off --idle-release off --ple-memory "$ple_memory" --max-concurrent-requests 1 \
-  --verify-rows auto --no-webui --disable-ane --max-cache-disk 0 --max-cache-disk-writes 0
+  --kv-format "$kv_format" --expert-memory off --idle-release off --ple-memory "$ple_memory" \
+  --max-concurrent-requests "${SPLASH_MAX_CONCURRENT_REQUESTS:-1}" --verify-rows auto --no-webui --disable-ane \
+  --max-cache-disk "${SPLASH_MAX_CACHE_DISK:-0}" --max-cache-disk-writes "${SPLASH_MAX_CACHE_DISK_WRITES:-0}"
