@@ -97,7 +97,7 @@ python generate.py '晴天的天空通常是什么颜色？只回答两个字。
 
 ## 用已有 Hybrid 权重制作 OpenUncensored 副本
 
-从本项目合并的原版 `weights/` 可以生成一份独立的混合精度模型。唯一需要下载的是 OpenUncensored 发布的 `edit.safetensors`（1,297,912 字节，约 1.3 MB）。它包含每个目标张量的秩 2 编辑方向和强度。已有这个文件可以直接传给 `--edit`，跳过下载。编辑脚本使用上文的 Mac Python 环境。
+ModelScope 和 Hugging Face 上发布的 `Qwen4-35B-A3B-Hybrid-Q4-MLX` 是普通版，也是本节的输入。已下载普通版的用户无需重新合并。下文使用同一个 Mac Python 环境，额外下载的 `edit.safetensors` 约 1.3 MB，保存了编辑方向和强度。已有该文件时可跳过下载。
 
 在仓库根目录运行，`model` 指向原版合并权重，`output` 指向同级的**新目录**。在同一 APFS 卷上，脚本使用写时复制，建议预留至少 5 GiB。跨卷复制整个模型需要约 35 GiB。
 
@@ -116,7 +116,9 @@ python edit_openuncensored.py --model "$model" --edit cache/openuncensored/edit.
 
 脚本在 CPU 上逐个处理目标矩阵，路由专家逐专家处理。先把已有量化矩阵局部还原成 FP32，应用编辑，再按该模块原有的位宽、分组和 affine 格式重新打包。改动覆盖 26 个路由专家 down 投影（5-bit）、26 个共享专家 down 投影、20 个线性注意力和 6 个全注意力输出投影（后三类为 8-bit），均按每组 64 个权重量化。其他张量沿用原始字节，包括专家 gate/up、语言输出头、Engram、视觉塔和 MTP。推理时直接加载副本即可，所有编辑已写入权重。从已有低位宽权重出发会保留先前量化的误差，重新量化还可能带来额外误差。[上游编辑说明与模型卡](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored/tree/15ce532f46dc7bf6a542b48f87fc869454c16046)
 
-已有下文的 Splash 引擎和 DFlash2 草稿时，下次启动服务用以下命令选择副本。Pi 可继续使用原端口和模型 ID。若要换回原版，下次启动时把 `QWEN4_MODEL` 指回原权重目录。
+**如何区分原版和副本？** 上例中的 `weights/` 始终保留原版。脚本先在临时目录里写入改动，成功后才生成 `weights-openuncensored/`，不会覆盖已有目录。从发布包复制过去的 `SHA256SUMS` 记录的是**原版**分片摘要，编辑后的分片会与它不同。
+
+生成副本不会切换正在运行的 Pi 或 DSH 服务。已有下文的 Splash 引擎和 DFlash2 草稿时，下次启动服务用以下命令选择副本。Pi 可继续使用原端口和模型 ID。若要换回原版，下次启动时把 `QWEN4_MODEL` 指回原权重目录。
 
 ```sh
 QWEN4_MODEL="$output" ./serve_splash.sh ./draft
