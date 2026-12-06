@@ -1,6 +1,8 @@
-# Qwen4-35B-A3B 混合精度 MLX 合并与推理
+# Qwen4-35B-A3B 在 Mac 上的推理配方与实测
 
 > 如果这个项目对你有用，欢迎 star 和 fork～
+
+**48 GB M5 Pro 实测跑满 1M 上下文，满窗 decode 达到 72.9 tok/s。** 一次请求输入 1,048,320 token，前缀缓存零命中，随后生成 256 token。使用 NVFP4 KV、DFlash2 和 2 GiB Engram 缓存，专家全常驻，推理与 API 进程合计峰值为 33.07 GiB。[1M 启动命令、计时和内存记录](evaluations/1m-context.md)
 
 在 Apple 芯片 Mac 上合并 Qwen4-35B-A3B 权重，用 MLX 验证文本输出，或用 Splash 启动支持文本和图片的本地 API。语言模型主体来自 Unsloth，PLE/Engram、视觉编码器和 MTP 头来自 mlx-community。[语言模型权重](https://huggingface.co/unsloth/Qwen4-35B-A3B-MLX-4bit/tree/5bd475d476564d08547250ef48373f5faf387e62) · [辅助权重](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp/tree/1818a053e7a73515b84be7661dd628c4db7e375f)
 
