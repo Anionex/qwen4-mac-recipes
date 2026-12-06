@@ -6,7 +6,7 @@
 
 [![Pi CLI 调用本地 Qwen4 生成 SVG 插画](assets/pi-qwen4-demo.gif)](assets/pi-qwen4-demo.mp4)
 
-在 Apple 芯片 Mac 上合并 Qwen4-35B-A3B 权重，用 MLX 验证文本输出，或用 Splash 启动支持文本和图片的本地 API。语言模型主体来自 Unsloth，PLE/Engram、视觉编码器和 MTP 头来自 mlx-community。[语言模型权重](https://huggingface.co/unsloth/Qwen4-35B-A3B-MLX-4bit/tree/5bd475d476564d08547250ef48373f5faf387e62) · [辅助权重](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp/tree/1818a053e7a73515b84be7661dd628c4db7e375f)
+从 [ModelScope](https://modelscope.cn/models/Anionex/Qwen4-35B-A3B-Hybrid-MLX) 或 [Hugging Face](https://huggingface.co/anionex/Qwen4-35B-A3B-Hybrid-MLX) 任选一处下载跑通 1M 的普通版合并权重。在 Mac 上用 Splash 启动本地 API 时，另需下载 [RadixArk DFlash2 草稿模型](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7)。[下载步骤](#下载权重与-dflash2-草稿)
 
 默认推理引擎使用修正草稿输入的 DFlash2，专家常驻，Engram 缓存为 2 GiB，上下文为 128K。可切换到 [Engram 全表常驻](#engram-全表常驻)，用更多统一内存减少按需读取。也可启用 [NVFP4 KV 缓存](#nvfp4-kv-缓存)。在本机接近 128K 时，推理进程峰值约少 0.58 GiB，合并 decode 慢 1.3%。下文的 Pi 日常配置使用 `xhigh`，同时支持文字和图片。
 
@@ -47,16 +47,46 @@ Qwen4-35B-A3B 的 RadixArk 草稿模型训练时读取下一层 mixer 的输入�
 
 修正版 15 次正式计时的最高值为 97.6 tok/s。32K 两版都触发了重测，计入全部六次后，decode 中位数为 69.3 → 80.7 tok/s。两版分时测量，测修正版期间另有 CPU 分片量化任务。[逐轮数据（含预热与重测）](evaluations/qwen4-draft-input.csv)
 
-## 合并并验证权重
+## 下载权重与 DFlash2 草稿
 
-专家的 gate/up 投影使用 4-bit 仿射量化，down 投影使用 5-bit。注意力投影和语言模型输出头使用 8-bit。Engram 按每组 32 个权重做 4-bit 量化。
-
-建议预留 50 GiB 磁盘空间。在仓库根目录用 Python 3.11 或 3.12 运行以下命令。
+在仓库根目录用 Python 3.11 或 3.12 建立环境。主权重共 11 个分片，约 34.2 GiB。
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-mac.txt
+```
+
+**从 ModelScope 下载**
+
+```sh
+python -m pip install modelscope-hub
+modelscope download Anionex/Qwen4-35B-A3B-Hybrid-MLX --local-dir ./weights
+modelscope download RadixArk/Qwen4-35B-A3B-Dflash2 --revision 16015839bf4aeba5744c1e8124d600c957d67210 --local-dir ./draft
+```
+
+**或从 Hugging Face 下载同一套权重和草稿**
+
+```sh
+hf download anionex/Qwen4-35B-A3B-Hybrid-MLX --local-dir ./weights
+hf download RadixArk/Qwen4-35B-A3B-Dflash2 --revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7 --local-dir ./draft
+```
+
+两个平台的 DFlash2 草稿权重相同。[ModelScope 草稿](https://modelscope.cn/models/RadixArk/Qwen4-35B-A3B-Dflash2) · [Hugging Face 草稿](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7)
+
+下载完成后校验 11 个主权重分片：
+
+```sh
+(cd weights && shasum -a 256 -c SHA256SUMS)
+```
+
+完成后继续[构建 Splash 引擎](#构建-splash-引擎)和[启动本地 API](#启动本地-api)。
+
+## 本地合并（可选）
+
+要从上游分片重建普通版，可在上述 Python 环境中运行以下命令，建议预留 50 GiB 磁盘空间。语言模型主体来自 [Unsloth](https://huggingface.co/unsloth/Qwen4-35B-A3B-MLX-4bit/tree/5bd475d476564d08547250ef48373f5faf387e62)，Engram、视觉编码器和 MTP 头来自 [mlx-community](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp/tree/1818a053e7a73515b84be7661dd628c4db7e375f)。路由专家的 gate/up 投影使用 4-bit 仿射量化，down 投影使用 5-bit。注意力投影和语言模型输出头使用 8-bit。Engram 按每组 32 个权重做 4-bit 量化。
+
+```sh
 python merge.py
 python generate.py '晴天的天空通常是什么颜色？只回答两个字。' --max-tokens 4
 ```
@@ -126,7 +156,6 @@ python build_splash.py
 
 ```sh
 python -m pip install -r splash-subset/install/requirements.txt tiktoken
-hf download RadixArk/Qwen4-35B-A3B-Dflash2 --revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7 --local-dir ./draft
 ./serve_splash.sh ./draft
 ```
 
