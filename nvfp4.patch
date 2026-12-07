@@ -1,8 +1,8 @@
 diff --git a/dev/tests/server/test_serve_options.py b/dev/tests/server/test_serve_options.py
-index 158f75b..7009777 100644
+index bf314e6..63a2e82 100644
 --- a/dev/tests/server/test_serve_options.py
 +++ b/dev/tests/server/test_serve_options.py
-@@ -118,7 +118,7 @@ OPTIONS = {
+@@ -131,7 +131,7 @@ OPTIONS = {
          {"original": "original", "auto": "auto"},
          ("", "q8", "published", "16bit", "bf16"),
      ),
@@ -12,10 +12,10 @@ index 158f75b..7009777 100644
          "--state-format", {"fp32": "fp32", "bf16": "bf16"}, ("fp16", "int8")
      ),
 diff --git a/runtime/engine/NativeArguments.cpp b/runtime/engine/NativeArguments.cpp
-index 64ca848..f3cfcaa 100644
+index e506924..5e1dc1c 100644
 --- a/runtime/engine/NativeArguments.cpp
 +++ b/runtime/engine/NativeArguments.cpp
-@@ -131,9 +131,9 @@ NativeArguments parseNativeArguments(int argc, const char *const *argv) {
+@@ -134,9 +134,9 @@ NativeArguments parseNativeArguments(int argc, const char *const *argv) {
      const std::string_view option(argv[next]);
      const std::string_view value(next + 1 < argc ? argv[next + 1] : "");
      if (option == "--kv-format") {
@@ -43,47 +43,115 @@ index 576c220..0dd07ee 100644
            .field("key_layout", "token_major")
            .field("value_layout", cacheIdentity.kvLayout.valuesTokenMajor ? "token_major" : "dimension_major");
      });
+diff --git a/runtime/main.mm b/runtime/main.mm
+index dac0183..10203c6 100644
+--- a/runtime/main.mm
++++ b/runtime/main.mm
+@@ -147,7 +147,7 @@ void printUsage(std::string_view executable) {
+       "usage: " + command +
+       " serve-native MODEL_DIRECTORY"
+       " MAX_CONTEXT|auto MAX_MEMORY_BYTES|auto [MAX_CACHE_DISK_BYTES]"
+-      " [--kv-format int8|bf16] [--state-format fp32|bf16] [--cached-states int8|exact] [--decode-share SHARE]"
++      " [--kv-format int8|bf16|nvfp4] [--state-format fp32|bf16] [--cached-states int8|exact] [--decode-share SHARE]"
+       " [--max-image-patches PATCHES] [--persistent-cache on|off] [--cache-dir DIRECTORY]"
+       " [--max-cache-disk-writes BYTES] [--cache-history-spacing TOKENS]"
+       " [--idle-release SECONDS|off] [--idle-sleep prevent|allow] [--ane on|off]"
 diff --git a/runtime/metal/MetalBackend.mm b/runtime/metal/MetalBackend.mm
-index 76e2423..fe2e5e3 100644
+index e7d91da..d215a43 100644
 --- a/runtime/metal/MetalBackend.mm
 +++ b/runtime/metal/MetalBackend.mm
-@@ -338,11 +338,18 @@ id<MTLLibrary> loadLibrary(id<MTLDevice> device, const std::string &metallibPath
- // Metal compiler and use the matching release metallib for the other functions.
- NSDictionary<NSString *, id<MTLLibrary>> *loadQwen4Shaders(id<MTLDevice> device, const char *directory) {
-     NSMutableDictionary *functions = [NSMutableDictionary new];
-+    NSError *headerError = nil;
-+    NSString *headerPath = [@(directory) stringByAppendingPathComponent:@"qwen4_nvfp4.h"];
-+    NSString *nvfp4 = [NSString stringWithContentsOfFile:headerPath encoding:NSUTF8StringEncoding error:&headerError];
-     for (NSString *name in @[@"hyper_connection.metal", @"moe_gate_up_quant.metal", @"draft_causal.metal", @"draft_context_causal.metal", @"sparse_attention.metal", @"attention_qkv.metal"]) {
-         NSString *file = [@(directory) stringByAppendingPathComponent:name];
-         NSError *error = nil;
-         NSString *source = [NSString stringWithContentsOfFile:file encoding:NSUTF8StringEncoding error:&error];
-         if (!source) throw MetalBackendError(errorDescription(error));
-+        if ([source containsString:@"#include \"qwen4_nvfp4.h\""]) {
-+            if (!nvfp4) throw MetalBackendError(errorDescription(headerError));
-+            source = [source stringByReplacingOccurrencesOfString:@"#include \"qwen4_nvfp4.h\"" withString:nvfp4];
-+        }
-         MTLCompileOptions *opts = [MTLCompileOptions new];
-         opts.languageVersion = MTLLanguageVersion4_0;
-         id<MTLLibrary> lib = [device newLibraryWithSource:source options:opts error:&error];
+@@ -20,6 +20,7 @@
+ #include <chrono>
+ #include <cmath>
+ #include <condition_variable>
++#include <cstdlib>
+ #include <cstring>
+ #include <deque>
+ #include <filesystem>
+@@ -333,6 +334,33 @@ id<MTLLibrary> loadLibrary(id<MTLDevice> device, const std::string &metallibPath
+     return library;
+ }
+
++// Compile the project's NVFP4 kernels at runtime. All other dispatches use
++// the unchanged release metallib.
++NSDictionary<NSString *, id<MTLLibrary>> *loadNvfp4Shaders(id<MTLDevice> device, const char *directory) {
++    NSString *root = checkedNSString(directory, "NVFP4 shader path");
++    const auto read = [&](NSString *file) {
++        NSError *error = nil;
++        NSString *path = [root stringByAppendingPathComponent:file];
++        NSString *source = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:&error];
++        if (!source) throw MetalBackendError(errorDescription(error));
++        return source;
++    };
++    NSString *header = read(@"qwen4_nvfp4.h");
++    NSMutableDictionary<NSString *, id<MTLLibrary>> *functions = [NSMutableDictionary new];
++    for (NSString *name in @[@"attention_qkv.metal", @"sparse_attention.metal"]) {
++        NSString *source = [read(name) stringByReplacingOccurrencesOfString:@"#include \"qwen4_nvfp4.h\""
++                                                                   withString:header];
++        MTLCompileOptions *opts = [MTLCompileOptions new];
++        opts.languageVersion = MTLLanguageVersion4_0;
++        NSError *error = nil;
++        id<MTLLibrary> lib = [device newLibraryWithSource:source options:opts error:&error];
++        if (!lib) throw MetalBackendError(errorDescription(error));
++        for (NSString *function in lib.functionNames)
++            if ([function hasPrefix:@"attention_nvfp4_"]) functions[function] = lib;
++    }
++    return functions;
++}
++
+ // The pipeline of function `name` of `source` at these function constants,
+ // and with `stagedExpertTiles` (an instrumented backend's,
+ // BackendInstrumentation::stageExpertTiles) kMoeStagedOnly true where the
+@@ -1368,6 +1396,7 @@ struct MetalBackend::Impl {
+     // Allocations hold it weakly: they may outlive the backend.
+     std::shared_ptr<Residency> residency;
+     __strong id<MTLLibrary> library = nil;
++    __strong NSDictionary<NSString *, id<MTLLibrary>> *nvfp4Shaders = nil;
+     // Looked up for every dispatch when its command is prepared, which the
+     // GPU may be waiting for; a hit allocates nothing. Used only by the
+     // submitting thread.
+@@ -1485,7 +1514,13 @@ struct MetalBackend::Impl {
+                 @autoreleasepool {
+                     const auto started = AwakeClock::now();
+                     try {
+-                        created[index].pipeline = createPipeline(device, library, requested[index].name,
++                        const std::string_view name = requested[index].name;
++                        id<MTLLibrary> source = library;
++                        if (name.starts_with("attention_nvfp4_") && nvfp4Shaders) {
++                            if (id<MTLLibrary> shader = nvfp4Shaders[checkedNSString(name, "pipeline name")])
++                                source = shader;
++                        }
++                        created[index].pipeline = createPipeline(device, source, name,
+                                                                  requested[index].constants, staged);
+                     } catch (...) {
+                         created[index].failure = std::current_exception();
+@@ -2456,6 +2491,8 @@ MetalBackend::MetalBackend(std::string metallibPath, double residencyKeepAliveSe
+                     DISPATCH_AUTORELEASE_FREQUENCY_WORK_ITEM))];
+
+         impl_->library = loadLibrary(impl_->device, metallibPath);
++        if (const char *directory = std::getenv("SPLASH_NVFP4_SHADER_DIR"))
++            impl_->nvfp4Shaders = loadNvfp4Shaders(impl_->device, directory);
+         impl_->hostStepLibraryPath =
+             std::filesystem::path(metallibPath).replace_filename(kHostStepLibrary).string();
+         // Ending residency dispatches a kernel built here, so no pipeline or
 diff --git a/runtime/ops/AttentionPlanning.hpp b/runtime/ops/AttentionPlanning.hpp
 index 698ca39..2d5a5e6 100644
 --- a/runtime/ops/AttentionPlanning.hpp
 +++ b/runtime/ops/AttentionPlanning.hpp
 @@ -23,7 +23,10 @@
  namespace splash::ops {
- 
+
  // A layout's KV format, as the kernels' names hold it.
 -inline std::string kernelFormat(kv::Layout layout) { return layout.format == kv::Format::BFloat16 ? "bf16" : "q8"; }
 +inline std::string kernelFormat(kv::Layout layout) {
 +  if (layout.format == kv::Format::Nvfp4) return "nvfp4";
 +  return layout.format == kv::Format::BFloat16 ? "bf16" : "q8";
 +}
- 
+
  // The workspace of `rows` fused rows' partials and statistics.
  inline AttentionWorkspace attentionWorkspace(uint64_t rows, uint32_t headDimension) {
 diff --git a/runtime/ops/PagedAttention.cpp b/runtime/ops/PagedAttention.cpp
-index 403f4d0..909616b 100644
+index 6abdd0a..421047e 100644
 --- a/runtime/ops/PagedAttention.cpp
 +++ b/runtime/ops/PagedAttention.cpp
 @@ -91,6 +91,8 @@ std::string_view commitSuffix(kv::Layout layout) {
@@ -100,17 +168,17 @@ index 69f0373..ac1fe95 100644
 --- a/runtime/ops/PagedKv.hpp
 +++ b/runtime/ops/PagedKv.hpp
 @@ -16,14 +16,15 @@ namespace splash::kv {
- 
+
  // Selected once for a runtime and its entire page pool. Weight storage is
  // independent of the KV format; requests never change it while serving.
 -enum class Format : uint32_t { Int8 = 1, BFloat16 = 2 };
 +enum class Format : uint32_t { Int8 = 1, BFloat16 = 2, Nvfp4 = 3 };
- 
+
  [[nodiscard]] constexpr bool validFormat(Format format) noexcept {
 -  return format == Format::Int8 || format == Format::BFloat16;
 +  return format == Format::Int8 || format == Format::BFloat16 || format == Format::Nvfp4;
  }
- 
+
  [[nodiscard]] constexpr std::string_view formatName(Format format) noexcept {
    switch (format) {
 +  case Format::Nvfp4: return "nvfp4";
@@ -118,7 +186,7 @@ index 69f0373..ac1fe95 100644
    case Format::BFloat16: return "bf16";
    }
 @@ -32,6 +33,8 @@ enum class Format : uint32_t { Int8 = 1, BFloat16 = 2 };
- 
+
  [[nodiscard]] constexpr std::string_view storageFormatName(Format format, bool valuesTokenMajor) noexcept {
    switch (format) {
 +  case Format::Nvfp4:
@@ -161,10 +229,10 @@ index 69f0373..ac1fe95 100644
    // The K/V bytes of one layer's page; the index bytes are apart.
    [[nodiscard]] constexpr uint64_t bytesPerLayerPage() const noexcept {
 diff --git a/server/serve_options.py b/server/serve_options.py
-index 518ff1b..64f6673 100644
+index d03e450..6f6edb2 100644
 --- a/server/serve_options.py
 +++ b/server/serve_options.py
-@@ -667,9 +667,9 @@ SERVE_OPTIONS = (
+@@ -681,9 +681,9 @@ SERVE_OPTIONS = (
          "--kv-format",
          "memory",
          dict(

@@ -1,10 +1,10 @@
 # 48 GB M5 Pro 上的 1M 上下文实测
 
-2026 年 12 月 6 日，普通版 Qwen4-35B-A3B Hybrid MLX 在 16 核 GPU、48 GB 统一内存的 M5 Pro 上完成一次 1,048,576 token 的请求。输入占 1,048,320 token，剩余 256 个位置全部用于生成，平均 decode 为 **72.9 tok/s**。
+2026 年 12 月 6 日，普通版 Qwen4-35B-A3B Hybrid MLX 使用项目迁移前的自定义引擎，在 16 核 GPU、48 GB 统一内存的 M5 Pro 上完成一次 1,048,576 token 的请求。输入占 1,048,320 token，剩余 256 个位置全部用于生成，平均 decode 为 **72.9 tok/s**。
 
 ## 启动配置
 
-按 [README](../README.md) 构建引擎并准备权重后，在仓库根目录运行：
+当前启动入口需要先按 [README](../README.md#nvfp4-kv-缓存) 构建 NVFP4 版本并准备权重，再在仓库根目录运行：
 
 ```sh
 SPLASH_CONTEXT=1048576 QWEN4_KV_FORMAT=nvfp4 QWEN4_ENGRAM_RESIDENT=0 ./serve_splash.sh ./draft
