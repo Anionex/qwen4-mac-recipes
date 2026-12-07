@@ -9,6 +9,10 @@
 
 在仓库根目录运行 `python3 docs/verify.py` 可用随附数据重算上表。只需要 Python 标准库，不加载模型。
 
+## 同机模型对照
+
+[Qwen4 与 Qwen3.6 的 Pi 和短代码实测](qwen36-comparison.md)，含冷 prefill、decode 和 64 次请求的逐次记录。
+
 ## 权重工具
 
 [恢复普通版 Hybrid Q4](restore-standard/usage.md) · 本地普通版完整时直接使用；只剩编辑版时，按 SHA-256 复用相同分片，只下载缺少的原版文件。
