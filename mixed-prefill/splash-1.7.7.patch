@@ -1,0 +1,127 @@
+diff --git a/runtime/metal/kernels/shared/moe_int8.metal b/runtime/metal/kernels/shared/moe_int8.metal
+index ec473a4..db11bfd 100644
+--- a/runtime/metal/kernels/shared/moe_int8.metal
++++ b/runtime/metal/kernels/shared/moe_int8.metal
+@@ -38,7 +38,7 @@ kernel void moe_gather_int8(device const char *codes [[buffer(0)]], device const
+ // one row tile, its sums times its expert's scale of the projection (moe_expert_scale). The up pass (EpUpWithGate)
+ // multiplies by the gate the gate pass wrote to `output`, each element in place: the thread that writes an element
+ // has read its gate there.
+-template <uint F, GgufEpilogue Ep, uint Shared, uint Projection>
++template <uint F, GgufEpilogue Ep, uint Shared, uint Projection, bool Shared8>
+ kernel void moe_expert_int8(device const char *codes [[buffer(0)]], device const float2 *scales [[buffer(1)]],
+                             device const MoeTileDescriptor *tiles [[buffer(2)]],
+                             device const uint *tile_count [[buffer(3)]], device uchar *sw0 [[buffer(4)]],
+@@ -56,11 +56,18 @@ kernel void moe_expert_int8(device const char *codes [[buffer(0)]], device const
+       moe_gguf_segment<Shared>(tile.expert, p.experts, p.input_size, p.output_size, p.routed_format, p.shared_format,
+                                slots, chunks, p.floor_slots, p.chunk_slots, Projection, sw0, sw1, smeta);
+   const ulong out = ulong(tile.first_row) * p.output_size;
+-  prefill_int8_tile<F, Ep>(codes + ulong(tile.first_row) * p.input_size, scales + tile.first_row, s.w0, s.w1,
+-                           s.meta, output + out, output + out,
+-                           {p.input_size, tile.rows, p.routes, p.output_size, 0, p.input_size},
+-                           uint2(group.x, 0), lane, simd_group,
+-                           moe_expert_scale(expert_scales, tile.expert, p.experts, Projection));
++  codes += ulong(tile.first_row) * p.input_size;
++  scales += tile.first_row;
++  output += out;
++  const PrefillInt8Shape shape{p.input_size, tile.rows, p.routes, p.output_size, 0, p.input_size};
++  const float scale = moe_expert_scale(expert_scales, tile.expert, p.experts, Projection);
++  if (Shared8 && tile.expert >= p.experts) {
++    prefill_int8_tile<GGUF_FMT_AF8G64, Ep>(codes, scales, s.w0, s.w1, s.meta, output, output, shape,
++                                         uint2(group.x, 0), lane, simd_group, scale);
++  } else {
++    prefill_int8_tile<F, Ep>(codes, scales, s.w0, s.w1, s.meta, output, output, shape,
++                            uint2(group.x, 0), lane, simd_group, scale);
++  }
+ }
+ 
+ using MoeExpertInt8Kernel = void(device const char *, device const float2 *, device const MoeTileDescriptor *,
+@@ -68,15 +75,17 @@ using MoeExpertInt8Kernel = void(device const char *, device const float2 *, dev
+                                  device const uint *, device const float *, constant MoeInt8ExpertParams &,
+                                  constant ulong *, uint2, ushort, ushort);
+ // moe_expert_int8_<format>_<pass><slices suffix>: the gate (plain), up (times the gate's SiLU) and down passes.
+-#define MOE_EXPERT_INT8(F, f, Shared, suffix)                                                                         \
++#define MOE_EXPERT_INT8(F, f, Shared, suffix, Shared8)                                                                         \
+   template [[host_name("moe_expert_int8_" #f "_gate" suffix)]] kernel MoeExpertInt8Kernel                            \
+-      moe_expert_int8<F, EpNone, Shared, 0>;                                                                         \
++      moe_expert_int8<F, EpNone, Shared, 0, Shared8>;                                                                         \
+   template [[host_name("moe_expert_int8_" #f "_up" suffix)]] kernel MoeExpertInt8Kernel                              \
+-      moe_expert_int8<F, EpUpWithGate, Shared, 1>;                                                                   \
++      moe_expert_int8<F, EpUpWithGate, Shared, 1, Shared8>;                                                                   \
+   template [[host_name("moe_expert_int8_" #f "_down" suffix)]] kernel MoeExpertInt8Kernel                            \
+-      moe_expert_int8<F, EpNone, Shared, 2>;
+-MOE_EXPERT_INT8(GGUF_FMT_AF4G64, af4g64, 1, "")
+-MOE_EXPERT_INT8(GGUF_FMT_AF5G64, af5g64, 1, "")
+-MOE_EXPERT_INT8(GGUF_FMT_AF4G64, af4g64, 2, "_s2")
+-MOE_EXPERT_INT8(GGUF_FMT_AF5G64, af5g64, 2, "_s2")
++      moe_expert_int8<F, EpNone, Shared, 2, Shared8>;
++MOE_EXPERT_INT8(GGUF_FMT_AF4G64, af4g64, 1, "", false)
++MOE_EXPERT_INT8(GGUF_FMT_AF5G64, af5g64, 1, "", false)
++MOE_EXPERT_INT8(GGUF_FMT_AF4G64, af4g64, 2, "_s2", false)
++MOE_EXPERT_INT8(GGUF_FMT_AF5G64, af5g64, 2, "_s2", false)
++MOE_EXPERT_INT8(GGUF_FMT_AF4G64, af4g64_shared8, 1, "", true)
++MOE_EXPERT_INT8(GGUF_FMT_AF5G64, af5g64_shared8, 1, "", true)
+ #undef MOE_EXPERT_INT8
+diff --git a/runtime/ops/KernelSelection.cpp b/runtime/ops/KernelSelection.cpp
+index dfe0a44..ad454d9 100644
+--- a/runtime/ops/KernelSelection.cpp
++++ b/runtime/ops/KernelSelection.cpp
+@@ -444,8 +444,9 @@ bool moeInt8Experts(const MoeShape &shape, std::span<const BlockMoeWeights *cons
+   const CompiledMoeRouting *routing = shape.compiledRouting();
+   if (!routing || (routing->sharedSlices != 1 && routing->sharedSlices != 2) || !routing->activationSuffix.empty())
+     return false;
+-  const auto takes = [](const BlockExpertProjection &p) {
+-    return p.routed.formatId == p.shared.formatId && quant_moe_int8_format(p.routed.formatId);
++  const auto takes = [&](const BlockExpertProjection &p) {
++    return quant_moe_int8_format(p.routed.formatId) && (p.routed.formatId == p.shared.formatId ||
++           (routing->sharedSlices == 1 && p.shared.formatId == GGUF_FMT_AF8G64));
+   };
+   return !blocks.empty() && std::ranges::all_of(blocks, [&](const BlockMoeWeights *block) {
+     return takes(block->gate) && takes(block->up) && takes(block->down);
+diff --git a/runtime/ops/MoE.cpp b/runtime/ops/MoE.cpp
+index e286e88..5a46f88 100644
+--- a/runtime/ops/MoE.cpp
++++ b/runtime/ops/MoE.cpp
+@@ -275,7 +275,7 @@ void addInt8Experts(metal::CommandGraph &graph, const MoeBuffers &buffers, const
+   const std::string slices(compiledRouting(shape).slicesSuffix);
+   const auto pass = [&](const char *name, const BlockExpertProjection &p, uint32_t k, uint32_t n,
+                         const metal::MetalBuffer &output) {
+-    graph.add(std::string("moe_expert_int8_") + p.routed.name() + "_" + name + slices,
++    graph.add(std::string("moe_expert_int8_") + p.routed.name() + (p.shared.formatId == GGUF_FMT_AF8G64 ? "_shared8_" : "_") + name + slices,
+               {scratch.groupedCodes, scratch.groupedScales, scratch.tileDescriptors, scratch.tileCount,
+                p.shared.plane0, p.shared.plane1Slot(), p.shared.meta, output, weights.slotTable,
+                weights.expertScales},
+diff --git a/dev/tests/engine/gguf_moe_test.mm b/dev/tests/engine/gguf_moe_test.mm
+index 31f3cf7..63bff7e 100644
+--- a/dev/tests/engine/gguf_moe_test.mm
++++ b/dev/tests/engine/gguf_moe_test.mm
+@@ -1280,7 +1280,8 @@ void bufferExtents(MetalBackend &backend) {
+ // where the device's family runs the int8 prefill tile (ProjectionCalibration::prefillInt8: not Apple9, where the
+ // tile's int8 fragments do not compute these products); elsewhere every plan keeps the staged passes. The wide
+ // fixtures of gguf-moe-e512 and gguf-moe-sigmoid (experts of 640 and 512 on a hidden size of 256) run them too.
+-int int8Experts(MetalBackend &backend) {
++int int8Experts(MetalBackend &backend, bool shared8 = false) {
++  if (shared8 && kShape.compiledRouting()->sharedSlices != 1) return 0;
+   int failures = 0;
+   // The int8 passes are compiled for the SiLU routings' shared slices alone (moeInt8Experts).
+   if (!kShape.compiledRouting()->activationSuffix.empty()) {
+@@ -1300,7 +1301,10 @@ int int8Experts(MetalBackend &backend) {
+   b.moe.residual = bfloatBuffer(backend, b.residual, "moe-residual");
+   b.moe.output = zeros(backend, uint64_t{kMaximumRows} * kHidden * 2, "moe-output");
+   for (const Fmt f : {fmtNamed("af4g64"), fmtNamed("af5g64"), fmtNamed("q80"), fmtNamed("af3g64")}) {
+-    const Model m = makeModel(backend, kShape, f, false, true);
++    if (shared8 && !quant_moe_int8_format(f)) continue;
++    const Fmt af8 = fmtNamed("af8g64");
++    const Model m = shared8 ? makeModel(backend, kShape, {f, f, f, af8, af8, af8})
++                            : makeModel(backend, kShape, f, false, true);
+     std::map<std::pair<uint32_t, uint32_t>, GateUp> products;
+     const bool takes = quant_moe_int8_format(f);
+     const splash::ops::BlockMoeWeights *block = &m.weights;
+@@ -2060,7 +2064,7 @@ int main(int argc, const char *argv[]) {
+                                          {{0, 8}, {8, 5}, {13, 2}, {15, 1}, {16, 7}, {23, 3}, {26, 8}, {34, 1}}) +
+                            laneRowsRoute(backend, "rows of no lane around lanes of 6/2/3/1/4/5/1/7", 60,
+                                          {{2, 6}, {10, 2}, {18, 3}, {21, 1}, {26, 4}, {33, 5}, {40, 1}, {50, 7}}) +
+-                           chunkedSlots(backend) + int8Experts(backend) + stagedTiles(backend, argv[1]);
++                           chunkedSlots(backend) + int8Experts(backend) + int8Experts(backend, true) + stagedTiles(backend, argv[1]);
+       if (failures) {
+         std::cerr << "gguf_moe_test: " << failures << " failures\n";
+         return 1;

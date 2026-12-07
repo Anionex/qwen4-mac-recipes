@@ -1,0 +1,1564 @@
+{
+  "starts": {
+    "10": {
+      "variant": "auto",
+      "tps": [
+        1612.4355945944826,
+        1560.9560779759045
+      ],
+      "build": "src-0b8efeb15ebbc3cfe4947fcc728a9c3556635f79749b9f8c778e768fa0c1a1d4",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "97f58e70527af7b8c94e20cf9fd92703dd084135ff007c7d87dae05c0eec3d12",
+            "prefill_ms": 2403.097,
+            "decode_ms": 364.851,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "97f58e70527af7b8c94e20cf9fd92703dd084135ff007c7d87dae05c0eec3d12",
+            "prefill_ms": 2677.416,
+            "decode_ms": 378.116,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "65c17d2e07664212e6399495a468a42d6c5c51821ffafbbc076783dd0f88f5da",
+            "prefill_ms": 7906.477,
+            "decode_ms": 364.995,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "65c17d2e07664212e6399495a468a42d6c5c51821ffafbbc076783dd0f88f5da",
+            "prefill_ms": 7837.72,
+            "decode_ms": 362.87,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      }
+    },
+    "14": {
+      "variant": "mixed",
+      "tps": [
+        2040.0534816755035,
+        1845.245777862772
+      ],
+      "build": "src-9a3becf831b1511e818621b0e0c978f7b205aad89dc8bd16cc847210f13c090f",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "2f327d134dcc5ffa87928c5634cfadbce2ca985a69dfe19f345c77342813c048",
+            "prefill_ms": 2090.01,
+            "decode_ms": 413.081,
+            "decode_tokens": 15,
+            "cycles": 12,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "2f327d134dcc5ffa87928c5634cfadbce2ca985a69dfe19f345c77342813c048",
+            "prefill_ms": 1925.571,
+            "decode_ms": 389.153,
+            "decode_tokens": 15,
+            "cycles": 12,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "894ac831621c7d09ee082e55a2ba9d776ea6e5f6991e30d7bb3042e0452a7509",
+            "prefill_ms": 6846.996,
+            "decode_ms": 303.205,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "894ac831621c7d09ee082e55a2ba9d776ea6e5f6991e30d7bb3042e0452a7509",
+            "prefill_ms": 6471.555,
+            "decode_ms": 323.368,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      },
+      "planned_shared_prefill_bytes": 945324032
+    },
+    "2": {
+      "variant": "bf16",
+      "tps": [
+        1813.3024505259727,
+        1656.2990719711008
+      ],
+      "build": "src-0b8efeb15ebbc3cfe4947fcc728a9c3556635f79749b9f8c778e768fa0c1a1d4",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 2244.189,
+            "decode_ms": 327.546,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 2273.535,
+            "decode_ms": 319.122,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 7528.185,
+            "decode_ms": 309.883,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 7309.715,
+            "decode_ms": 324.122,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      }
+    },
+    "16": {
+      "variant": "bf16",
+      "tps": [
+        1732.5476804862299,
+        1571.9020462485614
+      ],
+      "build": "src-0b8efeb15ebbc3cfe4947fcc728a9c3556635f79749b9f8c778e768fa0c1a1d4",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 2323.263,
+            "decode_ms": 328.712,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 2405.034,
+            "decode_ms": 346.064,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 7577.298,
+            "decode_ms": 329.25,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 8057.264,
+            "decode_ms": 326.769,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      },
+      "planned_shared_prefill_bytes": 879263744
+    },
+    "4": {
+      "variant": "auto",
+      "tps": [
+        1234.9213197437718,
+        1195.9061237050432
+      ],
+      "build": "src-0b8efeb15ebbc3cfe4947fcc728a9c3556635f79749b9f8c778e768fa0c1a1d4",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "97f58e70527af7b8c94e20cf9fd92703dd084135ff007c7d87dae05c0eec3d12",
+            "prefill_ms": 3193.254,
+            "decode_ms": 509.107,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "97f58e70527af7b8c94e20cf9fd92703dd084135ff007c7d87dae05c0eec3d12",
+            "prefill_ms": 3440.367,
+            "decode_ms": 421.214,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "65c17d2e07664212e6399495a468a42d6c5c51821ffafbbc076783dd0f88f5da",
+            "prefill_ms": 10490.353,
+            "decode_ms": 500.842,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "65c17d2e07664212e6399495a468a42d6c5c51821ffafbbc076783dd0f88f5da",
+            "prefill_ms": 10059.755,
+            "decode_ms": 502.967,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      }
+    },
+    "8": {
+      "variant": "mixed",
+      "tps": [
+        1869.4267486853312,
+        1676.7964018743876
+      ],
+      "build": "src-9a3becf831b1511e818621b0e0c978f7b205aad89dc8bd16cc847210f13c090f",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "2f327d134dcc5ffa87928c5634cfadbce2ca985a69dfe19f345c77342813c048",
+            "prefill_ms": 2247.323,
+            "decode_ms": 434.717,
+            "decode_tokens": 15,
+            "cycles": 12,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "2f327d134dcc5ffa87928c5634cfadbce2ca985a69dfe19f345c77342813c048",
+            "prefill_ms": 2134.769,
+            "decode_ms": 419.811,
+            "decode_tokens": 15,
+            "cycles": 12,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "894ac831621c7d09ee082e55a2ba9d776ea6e5f6991e30d7bb3042e0452a7509",
+            "prefill_ms": 7439.834,
+            "decode_ms": 321.509,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "894ac831621c7d09ee082e55a2ba9d776ea6e5f6991e30d7bb3042e0452a7509",
+            "prefill_ms": 7216.686,
+            "decode_ms": 326.307,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      }
+    },
+    "11": {
+      "variant": "bf16",
+      "tps": [
+        1539.1035060259323,
+        1492.4267359116398
+      ],
+      "build": "src-0b8efeb15ebbc3cfe4947fcc728a9c3556635f79749b9f8c778e768fa0c1a1d4",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 2675.118,
+            "decode_ms": 340.636,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 2647.461,
+            "decode_ms": 353.761,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 8105.185,
+            "decode_ms": 347.892,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 8361.955,
+            "decode_ms": 331.555,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      },
+      "planned_shared_prefill_bytes": 879263744
+    },
+    "3": {
+      "variant": "bf16",
+      "tps": [
+        1289.4630469356996,
+        1292.2949751621284
+      ],
+      "build": "src-0b8efeb15ebbc3cfe4947fcc728a9c3556635f79749b9f8c778e768fa0c1a1d4",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 3258.89,
+            "decode_ms": 438.526,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 3094.142,
+            "decode_ms": 368.278,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 9312.136,
+            "decode_ms": 354.882,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 9705.194,
+            "decode_ms": 401.285,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      }
+    },
+    "5": {
+      "variant": "auto",
+      "tps": [
+        1260.2547616077047,
+        1221.1791096483287
+      ],
+      "build": "src-0b8efeb15ebbc3cfe4947fcc728a9c3556635f79749b9f8c778e768fa0c1a1d4",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "97f58e70527af7b8c94e20cf9fd92703dd084135ff007c7d87dae05c0eec3d12",
+            "prefill_ms": 3450.851,
+            "decode_ms": 565.051,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "97f58e70527af7b8c94e20cf9fd92703dd084135ff007c7d87dae05c0eec3d12",
+            "prefill_ms": 3049.422,
+            "decode_ms": 393.11,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "65c17d2e07664212e6399495a468a42d6c5c51821ffafbbc076783dd0f88f5da",
+            "prefill_ms": 10805.789,
+            "decode_ms": 403.683,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "65c17d2e07664212e6399495a468a42d6c5c51821ffafbbc076783dd0f88f5da",
+            "prefill_ms": 9319.023,
+            "decode_ms": 459.398,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      }
+    },
+    "12": {
+      "variant": "bf16",
+      "tps": [
+        1601.63448050012,
+        1516.115575681595
+      ],
+      "build": "src-0b8efeb15ebbc3cfe4947fcc728a9c3556635f79749b9f8c778e768fa0c1a1d4",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 2478.944,
+            "decode_ms": 335.763,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 2635.831,
+            "decode_ms": 364.144,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 7973.051,
+            "decode_ms": 333.161,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 8236.795,
+            "decode_ms": 315.278,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      },
+      "planned_shared_prefill_bytes": 879263744
+    },
+    "15": {
+      "variant": "mixed",
+      "tps": [
+        2047.5039921578998,
+        1861.9863248256963
+      ],
+      "build": "src-9a3becf831b1511e818621b0e0c978f7b205aad89dc8bd16cc847210f13c090f",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "2f327d134dcc5ffa87928c5634cfadbce2ca985a69dfe19f345c77342813c048",
+            "prefill_ms": 1965.115,
+            "decode_ms": 389.863,
+            "decode_tokens": 15,
+            "cycles": 12,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "2f327d134dcc5ffa87928c5634cfadbce2ca985a69dfe19f345c77342813c048",
+            "prefill_ms": 2035.854,
+            "decode_ms": 452.767,
+            "decode_tokens": 15,
+            "cycles": 12,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "894ac831621c7d09ee082e55a2ba9d776ea6e5f6991e30d7bb3042e0452a7509",
+            "prefill_ms": 6328.333,
+            "decode_ms": 308.519,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "894ac831621c7d09ee082e55a2ba9d776ea6e5f6991e30d7bb3042e0452a7509",
+            "prefill_ms": 6870.475,
+            "decode_ms": 313.009,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      },
+      "planned_shared_prefill_bytes": 945324032
+    },
+    "6": {
+      "variant": "bf16",
+      "tps": [
+        1338.4173149897838,
+        1345.4540995180544
+      ],
+      "build": "src-0b8efeb15ebbc3cfe4947fcc728a9c3556635f79749b9f8c778e768fa0c1a1d4",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 3242.194,
+            "decode_ms": 379.253,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 2878.468,
+            "decode_ms": 354.715,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 9553.275,
+            "decode_ms": 338.313,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 8712.677,
+            "decode_ms": 341.157,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      }
+    },
+    "13": {
+      "variant": "bf16",
+      "tps": [
+        1650.9089370157685,
+        1549.382500841802
+      ],
+      "build": "src-0b8efeb15ebbc3cfe4947fcc728a9c3556635f79749b9f8c778e768fa0c1a1d4",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 2452.318,
+            "decode_ms": 332.356,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 2509.797,
+            "decode_ms": 358.555,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 7943.914,
+            "decode_ms": 309.2,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 7917.889,
+            "decode_ms": 319.268,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      },
+      "planned_shared_prefill_bytes": 879263744
+    },
+    "1": {
+      "variant": "bf16",
+      "tps": [
+        1947.6391294775847,
+        1845.019558288384
+      ],
+      "build": "src-0b8efeb15ebbc3cfe4947fcc728a9c3556635f79749b9f8c778e768fa0c1a1d4",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 2017.843,
+            "decode_ms": 316.833,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "8ee0f0cc7c0dbed831d427bcfaa02ae07bb00b2e43c652b79d208dc9d824cadb",
+            "prefill_ms": 2188.275,
+            "decode_ms": 307.345,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 6519.482,
+            "decode_ms": 293.175,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "10e5192acbd3dc77835fae93f8f8797f1ceb8553e16a44d326fa66da15e925bf",
+            "prefill_ms": 6800.702,
+            "decode_ms": 304.359,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      }
+    },
+    "9": {
+      "variant": "mixed",
+      "tps": [
+        1866.293893901921,
+        1742.9488089637046
+      ],
+      "build": "src-9a3becf831b1511e818621b0e0c978f7b205aad89dc8bd16cc847210f13c090f",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "2f327d134dcc5ffa87928c5634cfadbce2ca985a69dfe19f345c77342813c048",
+            "prefill_ms": 2153.459,
+            "decode_ms": 445.526,
+            "decode_tokens": 15,
+            "cycles": 12,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "2f327d134dcc5ffa87928c5634cfadbce2ca985a69dfe19f345c77342813c048",
+            "prefill_ms": 2235.989,
+            "decode_ms": 414.246,
+            "decode_tokens": 15,
+            "cycles": 12,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "894ac831621c7d09ee082e55a2ba9d776ea6e5f6991e30d7bb3042e0452a7509",
+            "prefill_ms": 7062.096,
+            "decode_ms": 338.646,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "894ac831621c7d09ee082e55a2ba9d776ea6e5f6991e30d7bb3042e0452a7509",
+            "prefill_ms": 7038.146,
+            "decode_ms": 315.982,
+            "decode_tokens": 15,
+            "cycles": 9,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      }
+    },
+    "7": {
+      "variant": "auto",
+      "tps": [
+        1529.2677809114825,
+        1493.3143557967285
+      ],
+      "build": "src-0b8efeb15ebbc3cfe4947fcc728a9c3556635f79749b9f8c778e768fa0c1a1d4",
+      "fixture": "030fa7779495670a585b77d7d6c23ba132d5362558d532b7ee232a4f9091b50a",
+      "target": "393107fed879706e17d6e5301140a0aedf33614d8c9522b13c6d82e62f6129d2",
+      "normal": true,
+      "samples": {
+        "4096": [
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "97f58e70527af7b8c94e20cf9fd92703dd084135ff007c7d87dae05c0eec3d12",
+            "prefill_ms": 2754.12,
+            "decode_ms": 427.501,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 4096,
+            "output_tokens": 16,
+            "output_sha256": "97f58e70527af7b8c94e20cf9fd92703dd084135ff007c7d87dae05c0eec3d12",
+            "prefill_ms": 2602.692,
+            "decode_ms": 380.089,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ],
+        "12288": [
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "65c17d2e07664212e6399495a468a42d6c5c51821ffafbbc076783dd0f88f5da",
+            "prefill_ms": 8601.879,
+            "decode_ms": 399.31,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          },
+          {
+            "input_tokens": 12288,
+            "output_tokens": 16,
+            "output_sha256": "65c17d2e07664212e6399495a468a42d6c5c51821ffafbbc076783dd0f88f5da",
+            "prefill_ms": 7855.473,
+            "decode_ms": 356.576,
+            "decode_tokens": 15,
+            "cycles": 10,
+            "thermal_state": [
+              "nominal",
+              "nominal"
+            ],
+            "memory_pressure": [
+              "normal",
+              "normal"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "comparisons": {
+    "aa": {
+      "baseline_candidate": [
+        [
+          1,
+          2
+        ],
+        [
+          11,
+          12
+        ]
+      ],
+      "paired_pct": [
+        [
+          -6.897411174299273,
+          -10.22864421515175
+        ],
+        [
+          4.062818012522551,
+          1.5872698605526425
+        ]
+      ],
+      "geomean_pct": [
+        -1.5697314975540166,
+        -4.503262119258422
+      ]
+    },
+    "auto_vs_bf16": {
+      "baseline_candidate": [
+        [
+          3,
+          4
+        ],
+        [
+          6,
+          5
+        ]
+      ],
+      "paired_pct": [
+        [
+          -4.229801491523277,
+          -7.458734523439004
+        ],
+        [
+          -5.839923953963167,
+          -9.236657713870834
+        ]
+      ],
+      "geomean_pct": [
+        -5.038275213103827,
+        -8.352007364914671
+      ]
+    },
+    "mixed_vs_auto": {
+      "baseline_candidate": [
+        [
+          7,
+          8
+        ],
+        [
+          10,
+          9
+        ]
+      ],
+      "paired_pct": [
+        [
+          22.243257330060608,
+          12.286900301026439
+        ],
+        [
+          15.74377917223304,
+          11.659055213378622
+        ]
+      ],
+      "geomean_pct": [
+        18.949134430247085,
+        11.972537706579867
+      ]
+    },
+    "mixed_vs_bf16": {
+      "baseline_candidate": [
+        [
+          13,
+          14
+        ],
+        [
+          16,
+          15
+        ]
+      ],
+      "paired_pct": [
+        [
+          23.571532986135747,
+          19.095560770837604
+        ],
+        [
+          18.178796186623813,
+          18.45434830175572
+        ]
+      ],
+      "geomean_pct": [
+        20.845086831187288,
+        18.774521833353262
+      ]
+    }
+  },
+  "teacher_forced": {
+    "auto_vs_bf16": {
+      "reference": "bf16",
+      "candidate": "auto",
+      "windows": [
+        {
+          "end": 1040,
+          "positions": 17,
+          "mean_kl_nats": 0.0059956903654829995,
+          "top1_matches": 16
+        },
+        {
+          "end": 4112,
+          "positions": 17,
+          "mean_kl_nats": 0.027244605388209137,
+          "top1_matches": 16
+        },
+        {
+          "end": 12304,
+          "positions": 17,
+          "mean_kl_nats": 0.005751904471968207,
+          "top1_matches": 17
+        }
+      ],
+      "positions": 51,
+      "mean_kl_nats": 0.012997400075220116,
+      "top1_matches": 49
+    },
+    "mixed_vs_auto": {
+      "reference": "auto",
+      "candidate": "mixed",
+      "windows": [
+        {
+          "end": 1040,
+          "positions": 17,
+          "mean_kl_nats": 0.006772010928098172,
+          "top1_matches": 16
+        },
+        {
+          "end": 4112,
+          "positions": 17,
+          "mean_kl_nats": 0.014801356242463651,
+          "top1_matches": 16
+        },
+        {
+          "end": 12304,
+          "positions": 17,
+          "mean_kl_nats": 0.005660339703318355,
+          "top1_matches": 17
+        }
+      ],
+      "positions": 51,
+      "mean_kl_nats": 0.009077902291293393,
+      "top1_matches": 49
+    },
+    "mixed_vs_bf16": {
+      "reference": "bf16",
+      "candidate": "mixed",
+      "windows": [
+        {
+          "end": 1040,
+          "positions": 17,
+          "mean_kl_nats": 0.004713348337096149,
+          "top1_matches": 15
+        },
+        {
+          "end": 4112,
+          "positions": 17,
+          "mean_kl_nats": 0.016355042436148014,
+          "top1_matches": 17
+        },
+        {
+          "end": 12304,
+          "positions": 17,
+          "mean_kl_nats": 0.007288731799118075,
+          "top1_matches": 17
+        }
+      ],
+      "positions": 51,
+      "mean_kl_nats": 0.009452374190787413,
+      "top1_matches": 49
+    }
+  },
+  "method": "16 fresh starts, one warmup and two cold-prefix samples per length per start; paired geometric mean speedup",
+  "lengths": [
+    4096,
+    12288
+  ]
+}

@@ -212,6 +212,21 @@ QWEN4_MODEL=/path/to/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf \
 
 GGUF API 模型 ID 默认为 `local/Qwen4-35B-A3B-GGUF`，Hybrid 默认为 `local/Qwen4-35B-A3B-Hybrid-MLX`。可以用 `QWEN4_MODEL_ID` 为现有客户端指定模型 ID。
 
+### 固定工作量测速
+
+可用 `SPLASH_ACTIVATIONS=bf16` 或 `SPLASH_ACTIVATIONS=auto` 独立选择激活精度。默认留给模型决定，Qwen4 在 1.7.7 上默认使用 BF16 激活。两种设置都可以使用 INT8 KV。[查看 Hybrid 编辑版的冷 prefill 对照、混合专家实验补丁和精度检查](evaluations/prefill-int8.md)。
+
+比较引擎优化时，在独立端口启动单路服务并设置 `SPLASH_VERIFY_ROWS=all`。用同一个 `tokens.txt` 输入夹具，文件内以空白分隔 token ID。
+
+```sh
+PORT=18000 SPLASH_VERIFY_ROWS=all ./serve_splash.sh ./draft
+# 在另一个终端运行
+python evaluations/fixed_workload.py --url http://127.0.0.1:18000 \
+  --tokens tokens.txt --lengths 4096 12288 --output-tokens 256 > timings.json
+```
+
+脚本预热后重放固定长度贪心请求，用独立的缓存盐确保冷 prefill，并检查同一输入的输出哈希和验证轮次。JSON 包含逐次耗时、推进 token 数、内存压力及热状态。跨启动比较时用同配置 A/A 测量波动，再交错运行 A/B 与 B/A。只有实际生成量及输出轨迹可比时，才把服务吞吐差值用于引擎归因。算子级比较可进一步用 Splash 的 `benchmark-decode-profile` 固定验证行数并报告 GPU 每轮耗时。日常 Pi 测试继续使用默认的 `auto` 测体验。
+
 ### 两个 Pi 同时生成
 
 两路共用模型权重，每路的上下文上限为 128K，专家常驻，Engram 缓存为 2 GiB。先按下文构建 NVFP4 引擎，再启动服务：
