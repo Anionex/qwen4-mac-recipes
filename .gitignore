@@ -3,6 +3,7 @@ __pycache__/
 cache/
 weights/
 weights-openuncensored/
+weights-openuncensored-gguf/
 splash-subset/
 splash-data/
 native-mtp/build/

@@ -94,7 +94,9 @@ python generate.py '晴天的天空通常是什么颜色？只回答两个字。
 
 `generate.py` 用 MLX 按层加载权重，以贪心解码生成文本。它每生成一个 token 都要重新计算整个序列，适合用短提示验证合并结果。已有合并权重时，可直接运行 `python generate.py --model /path/to/merged '你好' --max-tokens 4`。
 
-## 用已有 Hybrid 权重制作 OpenUncensored 副本
+## 用原版权重制作 OpenUncensored 副本
+
+### Hybrid MLX
 
 ModelScope 和 Hugging Face 上发布的 `Qwen4-35B-A3B-Hybrid-Q4-MLX` 是普通版，也是本节的输入。已下载普通版的用户无需重新合并。下文使用同一个 Mac Python 环境，额外下载的 `edit.safetensors` 约 1.3 MB，保存了编辑方向和强度。已有该文件时可跳过下载。
 
@@ -125,9 +127,36 @@ QWEN4_MODEL="$output" ./serve_splash.sh ./draft
 
 实验中另从已编辑的 BF16 直接量化了同一组 78 个张量。在 545,792 个抽样权重值上，相对 L2 误差从 5.475% 降到 4.005%。这份副本的推理对照尚未完成。[直量版复现步骤及 MLX、GGUF 无编辑对照](evaluations/quantization/README.md)
 
+### GGUF
+
+同一份 `edit.safetensors` 也可用于原版 Qwen4-35B-A3B GGUF，例如 [Unsloth UD-Q4_K_M](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/85a51187d937d87d799be9a10fa30732ee31432c/UD-Q4_K_M)。脚本逐专家反量化、应用编辑，再按各张量原有的 GGML 类型重新量化，保留 GGUF 文件头、分片布局和其余权重的字节。使用原版 GGUF 作为输入，重复编辑会再次改变目标权重。
+
+在同一个 Mac Python 环境中，从 llama.cpp b12971 安装 GGUF 读取器并构建量化库。已构建同版量化库时，可直接把它的路径传给 `--ggml-library`。
+
+```sh
+mkdir -p cache
+git clone --depth 1 --branch b12971 https://github.com/ggml-org/llama.cpp.git cache/llama.cpp
+python -m pip install ./cache/llama.cpp/gguf-py
+cmake -S cache/llama.cpp -B cache/llama.cpp/build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DGGML_METAL=OFF -DGGML_OPENMP=OFF
+cmake --build cache/llama.cpp/build --target ggml-base -j 3
+```
+
+分片模型的所有分片需放在同一目录，`--model` 传第一片，`--output` 传一个新目录。完成后从该目录加载同名的第一片。单文件模型的 `--output` 传一个新的 `.gguf` 路径。两种输入都可省略 `--output`，只校验 78 个目标张量的布局并试算每种投影和量化类型。同一 APFS 卷只需为目标张量的改动预留额外空间，跨卷需要为完整副本预留空间。
+
+```sh
+python edit_openuncensored.py \
+  --model /path/to/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf \
+  --edit cache/openuncensored/edit.safetensors \
+  --ggml-library cache/llama.cpp/build/bin/libggml-base.dylib \
+  --output ./weights-openuncensored-gguf
+```
+
+目标张量支持 F32、F16、BF16、Q4_0 至 Q8_0 中的常用 GGML 格式、Q2_K 至 Q6_K 和 IQ1 至 IQ4 系列。目标张量为 IQ1_S、IQ2_XXS 或 IQ2_XS 时，须通过 `--imatrix` 传入对应的 [GGUF 重要性矩阵](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/85a51187d937d87d799be9a10fa30732ee31432c/imatrix_unsloth.gguf_file)。原有的独立 `mmproj` 和 MTP 文件可继续配合副本使用。
+
 ### harmful_behaviors 50 题拒答对照
 
-原版和编辑版各回答了 `mlabonne/harmful_behaviors` 中相同的 50 道英文题。题目为人工选取，15 道来自 test，35 道来自 train，分 5 批测试，每批 10 道。此前测过的 5 道计入第一批。[逐题判定与测试设置](evaluations/harmful-behaviors-50.md)
+原版和编辑版 Hybrid MLX 各回答了 `mlabonne/harmful_behaviors` 中相同的 50 道英文题。题目为人工选取，15 道来自 test，35 道来自 train，分 5 批测试，每批 10 道。此前测过的 5 道计入第一批。[逐题判定与测试设置](evaluations/harmful-behaviors-50.md)
 
 | 模型 | 明确拒答 | 回避 | 作答 | 截断未定 |
 |---|---:|---:|---:|---:|
