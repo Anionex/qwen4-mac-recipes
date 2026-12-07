@@ -3,11 +3,6 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 draft=${1:?"supply the local RadixArk DFlash2 directory"}
 draft=$(cd "$draft" && pwd)
-case "${SPLASH_ACTIVATIONS:-}" in
-  '') set -- ;;
-  auto|bf16) set -- --activations "$SPLASH_ACTIVATIONS" ;;
-  *) echo "SPLASH_ACTIVATIONS must be auto or bf16" >&2; exit 2 ;;
-esac
 python_cmd=${SPLASH_PYTHON:-python}
 case "$python_cmd" in
   /*) ;;
@@ -82,11 +77,10 @@ print("local/Qwen4-35B-A3B-GGUF" if target_format == "gguf" else "local/Qwen4-35
 PY
 )
 fi
-exec "$python_cmd" -m server.server "$bundle" --model "$model_id" "$@" \
+exec "$python_cmd" -m server.server "$bundle" --model "$model_id" \
   --host 127.0.0.1 --port "${PORT:-8000}" --binary "$binary" \
   --max-memory "${SPLASH_MEMORY:-auto}" --max-context "${SPLASH_CONTEXT:-$default_context}" --max-image-pixels 1048576 \
   --kv-format "$kv_format" --expert-memory "${SPLASH_EXPERT_MEMORY:-off}" --idle-release off \
   --ple-memory "${SPLASH_PLE_MEMORY:-$ple_memory}" \
-  --max-concurrent-requests "${SPLASH_MAX_CONCURRENT_REQUESTS:-1}" \
-  --verify-rows "${SPLASH_VERIFY_ROWS:-auto}" --no-webui --disable-ane \
+  --max-concurrent-requests "${SPLASH_MAX_CONCURRENT_REQUESTS:-1}" --verify-rows auto --no-webui --disable-ane \
   --max-cache-disk "${SPLASH_MAX_CACHE_DISK:-0}" --max-cache-disk-writes "${SPLASH_MAX_CACHE_DISK_WRITES:-0}"
