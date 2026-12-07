@@ -1,4 +1,4 @@
-# Qwen4-35B-A3B 在 Mac 上的推理配方与实测
+# Qwen4-35B-A3B 在 Mac 上 anionex 的推理配方与实测
 
 在 Apple 芯片 Mac 上运行 Qwen4-35B-A3B，支持文本和图片。正式发布的混合精度权重可从 [ModelScope](https://modelscope.cn/models/Anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 或 [Hugging Face](https://huggingface.co/anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 直接下载。使用 DFlash2 时另下[草稿模型](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7)。[下载与安装](#下载权重与-dflash2-草稿)
 
