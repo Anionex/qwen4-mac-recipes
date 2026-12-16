@@ -1,10 +1,36 @@
 # Qwen4-35B-A3B 在 Mac 上 anionex 的推理配方与实测
 
-在 Apple 芯片 Mac 上运行 Qwen4-35B-A3B，支持文本和图片。正式发布的混合精度权重可从 [ModelScope](https://modelscope.cn/models/Anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 或 [Hugging Face](https://huggingface.co/anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 直接下载。使用 DFlash2 时另下[草稿模型](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7)。[下载与安装](#下载权重与-dflash2-草稿)
+在 Apple 芯片 Mac 上运行 Qwen4-35B-A3B，支持文本和图片。正式发布的混合精度权重可从 [ModelScope](https://modelscope.cn/models/Anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 或 [Hugging Face](https://huggingface.co/anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX) 下载，配套草稿使用 [IncoAI DFlash2](https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2/tree/c5a9152602aa9af9165e518f1df3aa09688217fe)。[下载与安装](#下载权重与-dflash2-草稿)
 
-默认使用 [IncoAI Splash 1.7.7](https://github.com/incoai/splash/releases/tag/1.7.7) 和 INT8 KV。启动脚本可以加载本地 Hybrid MLX 权重，也可以加载 Unsloth GGUF 及其 OpenUncensored 副本。
+默认使用 [IncoAI Splash 1.8.2](https://github.com/incoai/splash/releases/tag/1.8.2) 和 INT8 KV。启动脚本可以加载本地 Hybrid MLX 权重，也可以加载 Unsloth GGUF 及其 OpenUncensored 副本。
 
-[亮点](#亮点) · [下载权重](#下载权重与-dflash2-草稿) · [启动本地 API](#启动本地-api)
+[版本测速](#splash-版本测速) · [亮点](#亮点) · [下载权重](#下载权重与-dflash2-草稿) · [启动本地 API](#启动本地-api)
+
+## Splash 版本测速
+
+从 **1.7.7 升到 1.8.2**，单路 decode 合计由 **97.2 提高到 104.7 tok/s（+7.8%）**。三对启动的合计增幅为 +6.0% 至 +9.4%，旧版 A/A 为 +0.5% 和 +1.2%。Prefill 合计持平，从开始处理到生成结束的合计用时缩短约 1.8%。
+
+| 输入 token | Prefill tok/s · 1.7.7 → 1.8.2 | Decode tok/s · 1.7.7 → 1.8.2 | Decode 变化 |
+| ---: | ---: | ---: | ---: |
+| 4,096 | 2,194 → 2,320 | 97.4 → 102.3 | +5.0% |
+| 16,384 | 2,171 → 2,263 | 95.4 → 107.0 | +12.2% |
+| 32,768 | 2,080 → 2,030 | 98.8 → 104.9 | +6.2% |
+| **合并** | **2,115 → 2,117** | **97.2 → 104.7** | **+7.8%** |
+
+在同一台 48 GiB、16 核 GPU 的 M5 Pro 上，使用普通版 Hybrid MLX、同一份 RadixArk DFlash2 草稿、INT8 KV、2 GiB Engram 和 128K 上下文。重放固定 token 输入，贪心生成 256 token，前缀命中为零。先做两对 1.7.7 A/A，再按 AB、BA、AB 交叉启动。吞吐按各阶段总 token 数除以总耗时。1.8.2 的平均验证轮耗时从 30.9 降到 27.0 ms，每轮推进量从 3.00 降到 2.83 token。自动验证行数下，同一版本重复运行的输出哈希也会变化。32K 的 prefill 慢 2.4%，该档请求用时增加约 1.3%。[30 次请求明细](evaluations/splash-1.8.2-ab.csv)
+
+### DFlash2 草稿测速
+
+固定 Splash 1.8.2 和同一份 Hybrid MLX 权重，把 RadixArk 草稿换成 IncoAI 草稿后，单路 decode 从 **102.4 提高到 112.5 tok/s（+9.8%）**。四对温控状态匹配的启动都测得提速，范围为 **+2.3% 至 +21.6%**。RadixArk 两对 A/A 的合计波动为 +3.5% 和 +6.7%。
+
+| 输入 token | Decode tok/s · RadixArk → IncoAI | Decode 变化 | 请求用时变化 |
+| ---: | ---: | ---: | ---: |
+| 4,096 | 104.8 → 118.3 | +12.8% | −6.6% |
+| 16,384 | 106.1 → 114.5 | +7.9% | −1.4% |
+| 32,768 | 96.8 → 105.4 | +8.9% | +0.4% |
+| **合并** | **102.4 → 112.5** | **+9.8%** | **−1.1%** |
+
+沿用上一节的固定输入、贪心生成 256 token、INT8 KV、2 GiB Engram 和 128K 窗口。两份草稿只有权重文件不同，主模型和服务参数一致。合计 prefill 慢 1.4%，所以请求用时的改善小于 decode 的增幅。原第二对中系统温控状态在测量期间变化，按同一顺序补测后计入汇总。[42 次请求明细，含 A/A 和温控变化的回合](evaluations/splash-1.8.2-draft-ab.csv)
 
 ## 亮点
 
@@ -20,9 +46,6 @@
 [![Pi CLI 调用本地 Qwen4 生成 SVG 插画](assets/pi-qwen4-demo.gif)](assets/pi-qwen4-demo.mp4)
 
 > 如果这个项目对你有用，欢迎 star 和 fork～
-
-### 近期更新：
-- 12-07: 将splash基线改为1.7.7，预计提速15%-20%
 
 ### 实测数据 · M5 Pro，48 GB 统一内存
 
@@ -51,7 +74,7 @@ Qwen4-35B-A3B 的 RadixArk 草稿模型训练时读取下一层 mixer 的输入�
 
 ## 下载权重与 DFlash2 草稿
 
-默认参数为 DFlash2、专家常驻、2 GiB Engram 缓存、128K 上下文和 INT8 KV。可切换到 [Engram 全表常驻](#engram-全表常驻)，用更多统一内存减少按需读取。选择 [NVFP4 KV 缓存](#nvfp4-kv-缓存) 时使用单独的补丁构建。下文的 Pi 日常配置使用 `xhigh`，加载视觉权重时支持文字和图片。
+默认参数为 DFlash2、专家常驻、2 GiB Engram 缓存、128K 上下文和 INT8 KV。可切换到 [Engram 全表常驻](#engram-全表常驻)，用更多统一内存减少按需读取，也可切换到 [NVFP4 KV 缓存](#nvfp4-kv-缓存) 节省 KV 内存。下文的 Pi 日常配置使用 `xhigh`，加载视觉权重时支持文字和图片。
 
 在仓库根目录用 Python 3.11 或 3.12 建立环境。主权重共 11 个分片，约 34.2 GiB。
 
@@ -61,22 +84,25 @@ source .venv/bin/activate
 python -m pip install -r requirements-mac.txt
 ```
 
-**从 ModelScope 下载**
+**从 ModelScope 下载合并权重**
 
 ```sh
 python -m pip install modelscope-hub
 modelscope download Anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX --local-dir ./weights
-modelscope download RadixArk/Qwen4-35B-A3B-Dflash2 --revision 16015839bf4aeba5744c1e8124d600c957d67210 --local-dir ./draft
 ```
 
-**或从 Hugging Face 下载同一套权重和草稿**
+**或从 Hugging Face 下载同一套合并权重**
 
 ```sh
 hf download anionex/Qwen4-35B-A3B-Hybrid-Q4-MLX --local-dir ./weights
-hf download RadixArk/Qwen4-35B-A3B-Dflash2 --revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7 --local-dir ./draft
 ```
 
-两个平台的 DFlash2 草稿权重相同。[ModelScope 草稿](https://modelscope.cn/models/RadixArk/Qwen4-35B-A3B-Dflash2) · [Hugging Face 草稿](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7)
+**下载 IncoAI DFlash2 草稿**
+
+```sh
+hf download incoai/Qwen4-35B-A3B-DFlash2 config.json model.safetensors \
+  --revision c5a9152602aa9af9165e518f1df3aa09688217fe --local-dir ./draft
+```
 
 下载完成后校验 11 个主权重分片：
 
@@ -172,26 +198,26 @@ python edit_openuncensored.py \
 
 ## 构建 Splash 引擎
 
-需要 macOS 26.4 或更高版本、Apple C++ 工具链和 Metal Toolchain。`build_splash.py` 获取上游 1.7.7 标签并校验提交 `26e237fdc067d1f0622bba42a063835ef9656b2f`，构建到 `cache/splash-upstream/stock/build/splash`。
+需要 macOS 26.4 或更高版本、Apple C++ 工具链和 Metal Toolchain。`build_splash.py` 获取上游 1.8.2 标签并校验提交 `dc47951c3e2b778f3acae00dfd598eaa1be59c1b`，构建到 `cache/splash-upstream/1.8.2/build/splash`。
 
 ```sh
 python build_splash.py
 ```
 
-如果本机只有 Apple C++ 工具链，可从 [Splash 1.7.7 的发布附件](https://github.com/incoai/splash/releases/tag/1.7.7) 解压 arm64 命令行包，再复用其中的官方 Metal 库。脚本会校验发行版和两个库的 SHA-256。
+如果本机只有 Apple C++ 工具链，可从 [Splash 1.8.2 的发布附件](https://github.com/incoai/splash/releases/tag/1.8.2) 解压 arm64 命令行包，再复用其中的官方 Metal 库。脚本会校验发行版和两个库的 SHA-256。
 
 ```sh
-python build_splash.py --release-dir /path/to/splash-1.7.7-arm64-macos26
+python build_splash.py --release-dir /path/to/splash-1.8.2-arm64-macos26
 ```
 
-已有旧版构建的用户可以沿用权重和草稿模型，重新运行上面的构建命令。旧 `splash-subset/` 和 `splash.patch` 供复现迁移前的实验使用。
+已有旧版构建的用户可以沿用权重和草稿模型，重新运行上面的构建命令。`splash.patch` 和 `nvfp4.patch` 供复现历史实验使用。
 
 ## 启动本地 API
 
-下面的命令使用 Python 3.12、`weights/` 中的合并权重和 RadixArk 的 DFlash2 草稿模型。权重在其他目录时，先运行 `export QWEN4_MODEL=/合并权重的绝对路径`。服务默认监听本机 8000 端口，可用 `PORT` 更改。已有新版本的独立 Python 环境时，可以用 `SPLASH_PYTHON` 指定解释器。
+下面的命令使用 Python 3.12、`weights/` 中的合并权重和 `draft/` 中的 IncoAI DFlash2 草稿。权重在其他目录时，先运行 `export QWEN4_MODEL=/合并权重的绝对路径`。服务默认监听本机 8000 端口，可用 `PORT` 更改。已有新版本的独立 Python 环境时，可以用 `SPLASH_PYTHON` 指定解释器。
 
 ```sh
-python -m pip install -r cache/splash-upstream/stock/install/requirements.txt tiktoken
+python -m pip install -r cache/splash-upstream/1.8.2/install/requirements.txt tiktoken
 ./serve_splash.sh ./draft
 ```
 
@@ -214,7 +240,7 @@ GGUF API 模型 ID 默认为 `local/Qwen4-35B-A3B-GGUF`，Hybrid 默认为 `loca
 
 ### 两个 Pi 同时生成
 
-两路共用模型权重，每路的上下文上限为 128K，专家常驻，Engram 缓存为 2 GiB。先按下文构建 NVFP4 引擎，再启动服务：
+两路共用模型权重，每路的上下文上限为 128K，专家常驻，Engram 缓存为 2 GiB。用同一份 Splash 1.8.2 构建启动服务：
 
 ```sh
 QWEN4_KV_FORMAT=nvfp4 SPLASH_CONTEXT=128K SPLASH_MAX_CONCURRENT_REQUESTS=2 \
@@ -276,18 +302,15 @@ QWEN4_ENGRAM_RESIDENT=1 ./serve_splash.sh ./draft
 
 ### NVFP4 KV 缓存
 
-默认使用上游引擎的 INT8 KV。需要给长上下文腾出内存时，可另行构建和使用 NVFP4：
+默认使用 INT8 KV。Splash 1.8.2 内置 Qwen4 的 NVFP4 KV 支持，长上下文可通过环境变量切换：
 
 ```sh
-python build_splash.py --nvfp4
 QWEN4_KV_FORMAT=nvfp4 ./serve_splash.sh ./draft
 ```
 
-也可给构建命令传入 `--release-dir` 以复用官方 Metal 库。
-
 服务就绪后，`curl -fsS http://127.0.0.1:8000/status | jq -r '.identity.kv.format'` 应返回 `nvfp4`。下次启动时省略环境变量，或设为 `QWEN4_KV_FORMAT=int8`，即可切回。
 
-Qwen4 的 10 个稀疏注意力层针对 NVFP4 主 KV 缓存做过训练。本实现将 K、V 每 16 个值编码为 E2M1，共享一个 E4M3 缩放因子，沿用 Splash 的索引缓存。vLLM 配方单独使用 FP8 索引。本实现的全局缩放系数为 1，尚未与训练实现逐项核对。这组测速没有评估长文本回答质量。[vLLM 模型说明](https://vllm.ai/blog/2026-12-04-qwen4-35b-a3b) · [vLLM 部署配方](https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B)
+Qwen4 的 10 个稀疏注意力层针对 NVFP4 主 KV 缓存做过训练。Splash 将 K、V 每 16 个值编码为 E2M1，共享一个 E4M3 缩放因子，索引键仍用 BF16。下方的历史测速只比较速度和内存。[Splash KV 缓存说明](https://github.com/incoai/splash/blob/1.8.2/docs/server.md#kv-cache-precision) · [vLLM 模型说明](https://vllm.ai/blog/2026-12-04-qwen4-35b-a3b)
 
 **迁移前的 48 GiB M5 Pro 服务实测。** 使用当时的自定义引擎、普通版 Qwen4 Hybrid、DFlash2、2 GiB Engram、128K 窗口，四次独立启动，顺序为 NVFP4、INT8、INT8、NVFP4。近满窗测试输入 130,800 token、生成 256 token；Pi 使用 xhigh，日落解释、合并闭区间、抽红球概率三题各跑两轮。所有请求前缀命中为零。
 
@@ -365,7 +388,7 @@ python native-mtp/run.py --depth 2 --tokens 32 --text '介绍一下月球。' --
 
 感谢 [Qwen 团队](https://huggingface.co/Qwen/Qwen4-35B-A3B) 开放模型权重。Hybrid Q4 的语言模型主体采用 [Unsloth 的 MLX 量化权重](https://huggingface.co/unsloth/Qwen4-35B-A3B-MLX-4bit)，Engram、视觉编码器和原生 MTP 头来自 [mlx-community 的量化版本](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp)。
 
-感谢 [Apple MLX](https://github.com/ml-explore/mlx) 提供 Apple 芯片上的计算框架，[Splash](https://github.com/incoai/splash) 提供本地推理引擎，[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) 发布配套的 DFlash2 草稿模型。也感谢 [Pratik](https://huggingface.co/datasets/pratikgx/qwen4-35b-a3b-m5-pro-mac-mini-bench) 公开测试题、脚本和原始数据，让我们能在相同负载下比较不同实现。
+感谢 [Apple MLX](https://github.com/ml-explore/mlx) 提供 Apple 芯片上的计算框架，[IncoAI](https://github.com/incoai/splash) 提供 Splash 和微调后的 DFlash2 草稿，[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) 发布原始草稿。也感谢 [Pratik](https://huggingface.co/datasets/pratikgx/qwen4-35b-a3b-m5-pro-mac-mini-bench) 公开测试题、脚本和原始数据，让我们能在相同负载下比较不同实现。
 
 ## 许可
 

@@ -1,4 +1,4 @@
-"""Build the pinned Splash release, optionally with the project's NVFP4 support."""
+"""Build the pinned Splash release."""
 
 import argparse
 import hashlib
@@ -11,10 +11,11 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent
 UPSTREAM = "https://github.com/incoai/splash.git"
-VERSION = "1.7.7"
-REVISION = "26e237fdc067d1f0622bba42a063835ef9656b2f"
+VERSION = "1.8.2"
+REVISION = "dc47951c3e2b778f3acae00dfd598eaa1be59c1b"
+CHECKOUT = ROOT / "cache/splash-upstream" / VERSION
 METALLIBS = {
-    "splash.metallib": "163e5252fb8dc0b0c61cf1fff1977e5571085a85867897f88a6b1a75d010cffd",
+    "splash.metallib": "0744c2b852388c027314eced91a1313e6c46b96eb9b77b916c8072fa16b90763",
     "host-step.metallib": "8e177c753e2051cd8a31c79bf031b3fae8daf04f5564ced9fc37db064bdfe51a",
 }
 
@@ -23,7 +24,7 @@ def git(repo, *args, **kwargs):
     return subprocess.run(["git", "-C", repo, *args], **kwargs)
 
 
-def checkout(repo, nvfp4):
+def checkout(repo):
     if not repo.exists():
         repo.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(
@@ -34,15 +35,8 @@ def checkout(repo, nvfp4):
     if head != REVISION:
         raise ValueError(f"{repo} is at {head}. Move it aside to build Splash {VERSION} ({REVISION}).")
     dirty = git(repo, "status", "--porcelain", "--untracked-files=no", check=True, capture_output=True).stdout
-    if nvfp4:
-        patch = ROOT / "nvfp4.patch"
-        if not dirty:
-            git(repo, "apply", "--check", patch, check=True)
-            git(repo, "apply", patch, check=True)
-        else:
-            git(repo, "apply", "--reverse", "--check", patch, check=True)
-    elif dirty:
-        raise ValueError(f"{repo} has source changes. The default build uses unmodified Splash {VERSION}.")
+    if dirty:
+        raise ValueError(f"{repo} has source changes. This build uses unmodified Splash {VERSION}.")
 
 
 def release_libraries(repo, release_dir):
@@ -62,16 +56,17 @@ def release_libraries(repo, release_dir):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--nvfp4", action="store_true", help="build the opt-in NVFP4 engine separately")
+    parser.add_argument("--nvfp4", action="store_true", help="compatibility option; NVFP4 is built in")
     parser.add_argument("--release-dir", type=Path, help="reuse the matching official release's Metal libraries")
     args = parser.parse_args()
-    repo = ROOT / "cache/splash-upstream" / ("nvfp4" if args.nvfp4 else "stock")
+    if args.nvfp4:
+        print(f"Splash {VERSION} includes NVFP4. Set QWEN4_KV_FORMAT=nvfp4 when starting the server.")
     try:
-        checkout(repo, args.nvfp4)
-        make_options = release_libraries(repo, args.release_dir.expanduser()) if args.release_dir else []
+        checkout(CHECKOUT)
+        make_options = release_libraries(CHECKOUT, args.release_dir.expanduser()) if args.release_dir else []
         subprocess.run(
             ["make", "-j" + os.getenv("JOBS", "2"), *make_options, "build/splash"],
-            cwd=repo, check=True,
+            cwd=CHECKOUT, check=True,
         )
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"error: {error}\n")

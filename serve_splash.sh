@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-draft=${1:?"supply the local RadixArk DFlash2 directory"}
+draft=${1:?"supply the local Qwen4 DFlash2 directory"}
 draft=$(cd "$draft" && pwd)
 python_cmd=${SPLASH_PYTHON:-python}
 case "$python_cmd" in
@@ -17,20 +17,21 @@ case "${QWEN4_ENGRAM_RESIDENT:-0}" in
 esac
 kv_format=${QWEN4_KV_FORMAT:-int8}
 case "$kv_format" in
-  int8|bf16)
-    checkout="$root/cache/splash-upstream/stock"
-    build_command="python build_splash.py"
-    ;;
-  nvfp4)
-    checkout="$root/cache/splash-upstream/nvfp4"
-    build_command="python build_splash.py --nvfp4"
-    export SPLASH_NVFP4_SHADER_DIR="$root/decode-profile/strata-mapped/shaders"
-    ;;
+  int8|bf16|nvfp4) ;;
   *) echo "QWEN4_KV_FORMAT must be int8, nvfp4 or bf16" >&2; exit 2 ;;
 esac
+checkout=$("$python_cmd" - "$root" <<'PY'
+import sys
+
+sys.path.insert(0, sys.argv[1])
+from build_splash import CHECKOUT
+
+print(CHECKOUT)
+PY
+)
 binary="$checkout/build/splash"
 if [ ! -x "$binary" ]; then
-  echo "Splash engine missing at $binary. Run $build_command." >&2
+  echo "Splash engine missing at $binary. Run python build_splash.py." >&2
   exit 1
 fi
 
@@ -48,19 +49,16 @@ if [ -f "$target/tiktoken.model" ] && [ -f "$target/tokenization_qwen4.py" ]; th
 fi
 
 cd "$checkout"
-bundle=$("$python_cmd" - "$target" "$draft" "$binary" "$mmproj" <<'PY'
+bundle=$("$python_cmd" - "$target" "$draft" "$mmproj" <<'PY'
 from contextlib import redirect_stdout
-from pathlib import Path
 import sys
 
-from install import local, paths
+from install.local import ModelError, prepare_local_model
 
-# Validate both towers with the same engine that will serve them.
-paths.BINARY = Path(sys.argv[3])
 with redirect_stdout(sys.stderr):
     try:
-        bundle = local.prepare_local_model(sys.argv[1], sys.argv[2], mmproj=sys.argv[4] or None)
-    except local.ModelError as error:
+        bundle = prepare_local_model(sys.argv[1], sys.argv[2], mmproj=sys.argv[3] or None)
+    except ModelError as error:
         sys.exit(str(error))
 print(bundle)
 PY
